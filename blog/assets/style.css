@@ -56,7 +56,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: var(--bg-dark);
     --surface: var(--surface-dark);
     --text: var(--text-dark);
@@ -89,6 +89,40 @@
     --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
     --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
   }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --text: var(--text-light);
+  --muted: var(--muted-light);
+  --border: var(--border-light);
+  --rule: var(--rule-light);
+  --accent: var(--accent-light);
+  --accent-text: var(--accent-text-light);
+  --code-bg: var(--code-bg-light);
+  --good-text: var(--good-text-light);
+  --warn-text: var(--warn-text-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: var(--bg-dark);
+  --surface: var(--surface-dark);
+  --text: var(--text-dark);
+  --muted: var(--muted-dark);
+  --border: var(--border-dark);
+  --rule: var(--rule-dark);
+  --accent: var(--accent-dark);
+  --accent-text: var(--accent-text-dark);
+  --code-bg: var(--code-bg-dark);
+  --good-text: var(--good-text-dark);
+  --warn-text: var(--warn-text-dark);
+  --scrollbar-thumb: var(--scrollbar-thumb-dark);
+  --scrollbar-track: var(--scrollbar-track-dark);
 }
 
 :root {
@@ -277,6 +311,45 @@ a:hover {
   font-weight: 700;
 }
 
+.theme-toggle {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.1;
+  padding: 0.24rem 0.55rem;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background-color: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.theme-toggle:hover {
+  border-color: var(--border);
+  color: var(--text);
+  background-color: var(--surface);
+}
+
+/* Reading progress bar */
+.read-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 2.5px;
+  background-color: var(--accent);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left;
+  z-index: 40;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .read-progress {
+    transition: none;
+  }
+}
+
 /* Article typography */
 main {
   padding-block: clamp(2rem, 5vw, 3.25rem) clamp(3rem, 7vw, 4.75rem);
@@ -298,14 +371,181 @@ h1 {
   letter-spacing: -0.022em;
 }
 
+.eyebrow {
+  margin-block: 0 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
 .meta-line {
-  margin-block: 0 1.85rem;
+  margin-block: 0 1.55rem;
   color: var(--muted);
   font-family: var(--font-ui);
   font-size: 0.86rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.6rem;
+}
+
+.lede {
+  font-size: clamp(1.12rem, 1.04rem + 0.38vw, 1.28rem);
+  line-height: 1.55;
+  color: var(--text);
+  margin-block: 0 1.15rem;
+}
+
+/* 4-card KPI strip */
+.kpi-strip {
+  grid-column: 1 / -1;
+  inline-size: min(50rem, calc(100% - 2 * var(--gutter)));
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block: 1.4rem 1.75rem;
+}
+
+.kpi-card {
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background-color: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.28rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.kpi-value.kpi-good {
+  color: var(--good-text);
+}
+
+.kpi-value.kpi-warn {
+  color: var(--warn-text);
+}
+
+.kpi-label {
+  font-family: var(--font-ui);
+  font-size: 0.79rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Compact inline chapter jump bar */
+.chapter-nav {
+  margin-block: 0.25rem 1.85rem;
+  font-family: var(--font-ui);
+}
+
+.chapter-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chapter-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background-color: var(--surface);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.chapter-nav a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* Editorial callout */
+.callout {
+  margin-block: 1.45rem 1.65rem;
+  padding: 0.95rem 1.15rem;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background-color: var(--surface);
+}
+
+.callout p:last-child {
+  margin-block-end: 0;
+}
+
+.callout-title {
+  margin-block: 0 0.35rem;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+}
+
+/* Expandable technical notes */
+details.tech-note {
+  margin-block: 1.35rem 1.55rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background-color: var(--surface);
+  padding: 0.65rem 0.95rem;
+}
+
+details.tech-note > summary {
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+details.tech-note > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.tech-note > summary::before {
+  content: "[+]";
+  color: var(--accent);
+  font-weight: 700;
+}
+
+details.tech-note[open] > summary::before {
+  content: "[-]";
+}
+
+details.tech-note[open] > summary {
+  margin-block-end: 0.75rem;
+}
+
+details.tech-note > pre {
+  margin-block: 0;
 }
 
 /* Car hero photo cleanly proportioned at native 576x432 */
@@ -467,7 +707,8 @@ code {
   font-family: var(--font-mono);
   font-size: 0.84em;
   background-color: var(--code-bg);
-  padding: 0.1em 0.3em;
+  border: 1px solid var(--rule);
+  padding: 0.08em 0.3em;
   border-radius: 3px;
   overflow-wrap: anywhere;
 }
@@ -488,6 +729,7 @@ pre {
 
 pre code {
   background: none;
+  border: none;
   padding: 0;
   font-size: inherit;
   border-radius: 0;
@@ -532,14 +774,14 @@ table {
   font-size: 0.88rem;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
-  --label-2: "Old Remap";
-  --label-3: "Restored Stock (DPF/EGR off)";
-  --label-4: "Final Tune";
+  --label-2: "Restored Stock";
+  --label-3: "Old Shop Remap";
+  --label-4: "Final Stage 1";
 }
 
 html:lang(tr) table {
-  --label-2: "Eski Yazılım";
-  --label-3: "Orijinal Yazılım (DPF/EGR iptal)";
+  --label-2: "Stok (Fabrika)";
+  --label-3: "Eski Yazılım";
   --label-4: "Son Yazılım";
 }
 
@@ -663,10 +905,19 @@ figure.wide {
   padding: clamp(0.25rem, 1vw, 0.6rem);
 }
 
+.chart-frame--dark {
+  background-color: #0d1117;
+  border-color: var(--border);
+}
+
 @media (prefers-color-scheme: dark) {
-  .chart-frame {
+  :root:not([data-theme="light"]) .chart-frame:not(.chart-frame--dark) {
     filter: brightness(0.94);
   }
+}
+
+:root[data-theme="dark"] .chart-frame:not(.chart-frame--dark) {
+  filter: brightness(0.94);
 }
 
 .chart-trigger {
@@ -760,6 +1011,10 @@ dialog#lightbox::backdrop {
   max-block-size: calc(94dvh - 3.6rem);
 }
 
+.lightbox-body.lightbox-body--dark {
+  background-color: #0d1117;
+}
+
 .lightbox-body img {
   display: block;
   inline-size: 100%;
@@ -850,6 +1105,8 @@ dialog#lightbox::backdrop {
 
 @media print {
   .site-header,
+  .read-progress,
+  .chapter-nav,
   .back-top,
   .zoom-hint,
   .heading-anchor,

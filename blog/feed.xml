@@ -3,22 +3,22 @@
   <channel>
     <title>Baris Uraz — sid206-toolkit</title>
     <link>https://barisuraz.github.io/sid206-toolkit/</link>
-    <description>Notes on reverse-engineering the Siemens SID206 ECU and Ford's Secondary Bootloader.</description>
+    <description>Embedded reverse-engineering notes on the Siemens SID206 PowerPC ECU and Ford's Secondary Bootloader.</description>
     <language>en</language>
     <atom:link href="https://barisuraz.github.io/sid206-toolkit/feed.xml" rel="self" type="application/rss+xml" />
     <item>
-      <title>Overclocking my car: reverse-engineering a Ford ECU from 130 to 190 HP</title>
+      <title>Overclocking my car: reverse-engineering a Ford PowerPC ECU from 130 to 183 HP</title>
       <link>https://barisuraz.github.io/sid206-toolkit/</link>
       <guid isPermaLink="true">https://barisuraz.github.io/sid206-toolkit/</guid>
-      <pubDate>Fri, 20 Nov 2026 00:00:00 +0300</pubDate>
-      <description>Buying a matching 2 MiB stock SID206 PowerPC flash, reversing Ford's official Secondary Bootloader to dump my car's 256 KiB calibration over OBD on a Mac, uncovering 57 silently disabled fault monitors, and tuning cleanly to ~190 PS (~187 HP).</description>
+      <pubDate>Sun, 06 Dec 2026 00:00:00 +0300</pubDate>
+      <description>Breaking 24-bit LFSR seed-key auth, dumping flash over Ford's official SBL $35 RequestUpload, uncovering 57 upstream debounce fault kills and CAN torque spoofing, and tuning cleanly to 180–183 PS on less boost.</description>
     </item>
     <item>
-      <title>Arabamı overclocklamak: Ford ECU'sunu tersine mühendislikle çözüp 130'dan 190 HP'ye çıkardım (TR)</title>
+      <title>Arabamı overclocklamak: Ford PowerPC ECU'sunu tersine mühendislikle çözüp 130'dan 183 HP'ye çıkardım (TR)</title>
       <link>https://barisuraz.github.io/sid206-toolkit/tr/</link>
       <guid isPermaLink="true">https://barisuraz.github.io/sid206-toolkit/tr/</guid>
-      <pubDate>Fri, 20 Nov 2026 00:00:00 +0300</pubDate>
-      <description>Stok 2 MiB SID206 PowerPC dosyasını ve Ford'un resmi Secondary Bootloader'ını Mac'te çözerek arabamın 256 KiB kalibrasyonunu OBD'den okudum, 57 gizli arıza iptalini ortaya çıkardım ve aracı temiz bir şekilde ~190 PS bandına çıkardım.</description>
+      <pubDate>Sun, 06 Dec 2026 00:00:00 +0300</pubDate>
+      <description>24-bit LFSR kırma, resmi SBL üzerinden $35 flash okuma, 57 sessiz arıza iptali ve CAN tork spoof'unu yakalayıp daha az boost ile 180–183 PS alma hikâyesi.</description>
     </item>
   </channel>
 </rss>
