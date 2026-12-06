@@ -7,18 +7,18 @@
     <language>en</language>
     <atom:link href="https://barisuraz.github.io/sid206-toolkit/feed.xml" rel="self" type="application/rss+xml" />
     <item>
-      <title>Overclocking my car: reverse-engineering a Ford PowerPC ECU from 130 to 183 HP</title>
+      <title>Overclocking my car: reverse-engineering a Ford SID206 ECU from 130 to 183 HP</title>
       <link>https://barisuraz.github.io/sid206-toolkit/</link>
       <guid isPermaLink="true">https://barisuraz.github.io/sid206-toolkit/</guid>
       <pubDate>Sun, 06 Dec 2026 00:00:00 +0300</pubDate>
-      <description>Breaking 24-bit LFSR seed-key auth, dumping flash over Ford's official SBL $35 RequestUpload, uncovering 57 upstream debounce fault kills and CAN torque spoofing, and tuning cleanly to 180–183 PS on less boost.</description>
+      <description>Reverse-engineering a Siemens SID206 MPC561 PowerPC ECU over HS-CAN on macOS: breaking the 24-bit LFSR SecurityAccess scheme, reading flash via Ford's Secondary Bootloader $35 service, attributing 8,398 changed bytes, and restoring 57 fault monitors.</description>
     </item>
     <item>
-      <title>Arabamı overclocklamak: Ford PowerPC ECU'sunu tersine mühendislikle çözüp 130'dan 183 HP'ye çıkardım (TR)</title>
+      <title>Arabamı overclocklamak: Ford SID206 ECU'sunu tersine mühendislikle çözüp 130'dan 183 HP'ye çıkardım (TR)</title>
       <link>https://barisuraz.github.io/sid206-toolkit/tr/</link>
       <guid isPermaLink="true">https://barisuraz.github.io/sid206-toolkit/tr/</guid>
       <pubDate>Sun, 06 Dec 2026 00:00:00 +0300</pubDate>
-      <description>24-bit LFSR kırma, resmi SBL üzerinden $35 flash okuma, 57 sessiz arıza iptali ve CAN tork spoof'unu yakalayıp daha az boost ile 180–183 PS alma hikâyesi.</description>
+      <description>Siemens SID206 MPC561 PowerPC ECU üzerinde HS-CAN tersine mühendisliği: 24-bit LFSR SecurityAccess analizi, resmi SBL $35 üzerinden flash okuma, değişen 8.398 byte'ın analizi ve susturulmuş 57 arıza kontrolünün geri açılması.</description>
     </item>
   </channel>
 </rss>

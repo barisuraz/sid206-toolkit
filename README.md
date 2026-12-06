@@ -4,7 +4,7 @@ Python tools for reading, auditing, logging, and flashing Siemens SID206 ECUs ov
 
 Tested on macOS (Apple Silicon) with a Tactrix OpenPort 2.0 via [`bisak/openport-j2534`](https://github.com/bisak/openport-j2534).
 
-> **Write-up:** **[Overclocking my car: reverse-engineering a Ford PowerPC ECU from 130 to 183 HP](https://barisuraz.github.io/sid206-toolkit/)** · **[Türkçe (TR)](https://barisuraz.github.io/sid206-toolkit/tr/)** · ([Markdown source](blog/post.md))
+> **Write-up:** **[Overclocking my car: reverse-engineering a Ford SID206 ECU from 130 to 183 HP](https://barisuraz.github.io/sid206-toolkit/)** · **[Türkçe (TR)](https://barisuraz.github.io/sid206-toolkit/tr/)** · ([Markdown source](blog/post.md))
 
 ---
 
