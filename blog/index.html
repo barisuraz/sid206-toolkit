@@ -139,7 +139,13 @@ Internal SRAM (runtime only)       0x007F8000..0x007FFFFF   32 KiB; r13 = 0x007F
 
         <p>Programming session (<code>10 02</code>) and extended diagnostics (<code>10 03</code> Level <code>0x03</code>) sit behind UDS <code>$27 SecurityAccess</code>. As documented in Van den Herrewegen and Garcia's ESORICS 2018 paper <em>Beneath the Bonnet</em>, Ford uses a 24-bit modified Galois LFSR (<code>init = 0xC541A9</code>, <code>tap = 0x909028</code>) clocked 64 rounds over a 3-byte seed and 5-byte secret.</p>
 
-        <p>Public Ford keygen scripts fail on SID206 because the handlers (<code>0x02E2C8</code> in Boot, <code>0x19FCA0</code> in App) load the 5-byte secret (<code>0x022231</code> and <code>0x0A26CE</code>) in reverse byte order. Because the shift register is linear over <code>GF(2)</code>, recovering the 40-bit secret from a single <code>(seed, key)</code> CAN pair takes milliseconds.</p>
+        <p>Public Ford keygen scripts fail on SID206 because the handlers (<code>0x02E2C8</code> in Boot, <code>0x19FCA0</code> in App) load the 5-byte secret (<code>0x022231</code> and <code>0x0A26CE</code>) in reverse byte order. Because the shift register is linear over <code>GF(2)</code>, recovering the 40-bit secret from a single <code>(seed, key)</code> CAN pair takes milliseconds. Extracting those tables directly from the stock <code>.FLS</code> image yields the fixed 40-bit keys shared across Ford SID206 units:</p>
+
+        <pre role="region" aria-label="Extracted SID206 $27 SecurityAccess LFSR secrets" tabindex="0"><code>Session  Level  Offset    Flash Bytes      LFSR Key (reversed)  Notes
+10 02    0x01   0x022231  A3 B2 C0 14 92   9214C0B2A3           Boot / SBL flashing
+10 03    0x01   0x0A26C9  A3 B2 C0 14 92   9214C0B2A3           App Level 0x01 (same key)
+10 03    0x03   0x0A26CE  24 31 DE F9 46   46F9DE3124           Unlocks $23 SRAM &amp; $31
+10 03    0x11   0x0A26D3  00 00 00 00 00   (RAM r13 - 0x749e)   Delay-gated / runtime</code></pre>
 
         <p>Unlocking Level <code>0x03</code> enabled <code>$23 ReadMemoryByAddress</code>, though its bounds table (<code>0x1A565C</code>) rejects every flash address with <code>NRC 0x31</code>. It only permits reads inside two internal SRAM windows: <code>0x007F8940..0x007F8ADF</code> and <code>0x007F8B90..0x007FF7FF</code>.</p>
 
@@ -447,7 +453,7 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           <h2>6. Code and documentation <a class="heading-anchor" href="#repo" aria-label="Link to section 6"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>All scanners, official-SBL backup/write tools, <code>$23</code> SRAM + <code>TF-80SC</code> loggers, road-dyno scripts, and offline tests live in <a href="https://github.com/barisuraz/sid206-toolkit">barisuraz/sid206-toolkit</a> (no OEM binaries, drive logs, VINs, serials, or secrets).</p>
+        <p>All scanners, official-SBL backup/write tools, <code>$23</code> SRAM + <code>TF-80SC</code> loggers, road-dyno scripts, and offline tests live in <a href="https://github.com/barisuraz/sid206-toolkit">barisuraz/sid206-toolkit</a> (no OEM binaries, drive logs, VINs, or serials).</p>
 
         <ul>
           <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/README.md">README.md</a> — installation, arming guards, and CLI examples (<code>sid206 obd|re|audit|backup|flash|log-tcm|dyno</code>)</li>

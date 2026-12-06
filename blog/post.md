@@ -38,7 +38,15 @@ Internal SRAM (runtime only)       0x007F8000..0x007FFFFF   32 KiB; r13 = 0x007F
 
 Programming session (`10 02`) and extended diagnostics (`10 03` Level `0x03`) sit behind UDS `$27 SecurityAccess`. As documented in Van den Herrewegen and Garcia's ESORICS 2018 paper *Beneath the Bonnet*, Ford uses a 24-bit modified Galois LFSR (`init = 0xC541A9`, `tap = 0x909028`) clocked 64 rounds over a 3-byte seed and 5-byte secret.
 
-Public Ford keygen scripts fail on SID206 because the handlers (`0x02E2C8` in Boot, `0x19FCA0` in App) load the 5-byte secret (`0x022231` and `0x0A26CE`) in reverse byte order. Because the shift register is linear over `GF(2)`, recovering the 40-bit secret from a single `(seed, key)` CAN pair takes milliseconds.
+Public Ford keygen scripts fail on SID206 because the handlers (`0x02E2C8` in Boot, `0x19FCA0` in App) load the 5-byte secret (`0x022231` and `0x0A26CE`) in reverse byte order. Because the shift register is linear over `GF(2)`, recovering the 40-bit secret from a single `(seed, key)` CAN pair takes milliseconds. Extracting those tables directly from the stock `.FLS` image yields the fixed 40-bit keys shared across Ford SID206 units:
+
+```text
+Session  Level  Offset    Flash Bytes      LFSR Key (reversed)  Notes
+10 02    0x01   0x022231  A3 B2 C0 14 92   9214C0B2A3           Boot / SBL flashing
+10 03    0x01   0x0A26C9  A3 B2 C0 14 92   9214C0B2A3           App Level 0x01 (same key)
+10 03    0x03   0x0A26CE  24 31 DE F9 46   46F9DE3124           Unlocks $23 SRAM & $31
+10 03    0x11   0x0A26D3  00 00 00 00 00   (RAM r13 - 0x749e)   Delay-gated / runtime
+```
 
 Unlocking Level `0x03` enabled `$23 ReadMemoryByAddress`, though its bounds table (`0x1A565C`) rejects every flash address with `NRC 0x31`. It only permits reads inside two internal SRAM windows: `0x007F8940..0x007F8ADF` and `0x007F8B90..0x007FF7FF`.
 
@@ -165,7 +173,7 @@ Nothing touching flash relied on LLM output directly. Every table address and br
 
 ## 6. Code and documentation
 
-All scanners, official-SBL backup/write tools, `$23` SRAM + `TF-80SC` loggers, road-dyno scripts, and offline tests live in [barisuraz/sid206-toolkit](https://github.com/barisuraz/sid206-toolkit) (no OEM binaries, drive logs, VINs, serials, or secrets).
+All scanners, official-SBL backup/write tools, `$23` SRAM + `TF-80SC` loggers, road-dyno scripts, and offline tests live in [barisuraz/sid206-toolkit](https://github.com/barisuraz/sid206-toolkit) (no OEM binaries, drive logs, VINs, or serials).
 
 - [README.md](https://github.com/barisuraz/sid206-toolkit/blob/main/README.md) — installation, arming guards, and CLI examples (`sid206 obd|re|audit|backup|flash|log-tcm|dyno`)
 - [docs/sid206-firmware-re.md](https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sid206-firmware-re.md) — complete `MPC561` memory map, CVNs, `$27/$23/$31` tables & DTC layout

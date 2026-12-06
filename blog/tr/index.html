@@ -139,7 +139,13 @@ Internal SRAM (yalnızca çalışma)   0x007F8000..0x007FFFFF   32 KiB; r13 = 0x
 
         <p>Programlama oturumu (<code>10 02</code>) ve genişletilmiş erişim (<code>10 03</code> Level <code>0x03</code>), UDS <code>$27 SecurityAccess</code> kilidinin arkasında duruyor. Van den Herrewegen ve Garcia'nın ESORICS 2018 bildirisinde (<em>Beneath the Bonnet</em>) incelendiği üzere Ford, 3 byte seed ve 5 byte gizli anahtar üzerinde 64 tur döndürülen 24-bit modifiye bir Galois LFSR kullanıyor (<code>init = 0xC541A9</code>, <code>tap = 0x909028</code>).</p>
 
-        <p>İnternetteki hazır Ford script'lerinin SID206'da çalışmamasının sebebi, Boot (<code>0x02E2C8</code>) ve App (<code>0x19FCA0</code>) handler'larının 5 byte'lık anahtarı (<code>0x022231</code> ve <code>0x0A26CE</code>) ters byte sırasıyla yüklemesi. Kaydırma yazmacı <code>GF(2)</code> üzerinde lineer olduğu için CAN hattında yakalanan tek bir geçerli <code>(seed, key)</code> çifti 40-bit gizli anahtarı milisaniyeler içinde çıkarıyor.</p>
+        <p>İnternetteki hazır Ford script'lerinin SID206'da çalışmamasının sebebi, Boot (<code>0x02E2C8</code>) ve App (<code>0x19FCA0</code>) handler'larının 5 byte'lık anahtarı (<code>0x022231</code> ve <code>0x0A26CE</code>) ters byte sırasıyla yüklemesi. Kaydırma yazmacı <code>GF(2)</code> üzerinde lineer olduğu için CAN hattında yakalanan tek bir geçerli <code>(seed, key)</code> çifti 40-bit gizli anahtarı milisaniyeler içinde çıkarıyor. Bu tabloları doğrudan stok <code>.FLS</code> dosyasından çıkardığımda tüm Ford SID206 ünitelerinde ortak olan sabit 40-bit anahtarlar geldi:</p>
+
+        <pre role="region" aria-label="Çıkarılan SID206 $27 SecurityAccess LFSR anahtarları" tabindex="0"><code>Oturum   Seviye Ofset     Flash Byte'ları  LFSR Anahtarı (ters) Notlar
+10 02    0x01   0x022231  A3 B2 C0 14 92   9214C0B2A3           Boot / SBL yükleme
+10 03    0x01   0x0A26C9  A3 B2 C0 14 92   9214C0B2A3           App Level 0x01 (aynı anahtar)
+10 03    0x03   0x0A26CE  24 31 DE F9 46   46F9DE3124           $23 SRAM ve $31 kilidini açar
+10 03    0x11   0x0A26D3  00 00 00 00 00   (RAM r13 - 0x749e)   Gecikme kilidi / çalışma anı</code></pre>
 
         <p>Level <code>0x03</code> kilidini açınca <code>$23 ReadMemoryByAddress</code> açıldı; ancak sınır tablosu (<code>0x1A565C</code>) tüm flash adreslerini <code>NRC 0x31</code> ile reddediyor. Yalnızca iki dahili SRAM penceresine izin veriliyor: <code>0x007F8940..0x007F8ADF</code> ve <code>0x007F8B90..0x007FF7FF</code>.</p>
 
@@ -447,7 +453,7 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           <h2>6. Kod ve dokümantasyon <a class="heading-anchor" href="#repo" aria-label="Bölüm 6 bağlantısı"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>Tüm tarayıcılar, resmi SBL okuma/yazma araçları, <code>$23</code> SRAM + <code>TF-80SC</code> logger'ları, road dyno script'leri ve offline testler <a href="https://github.com/barisuraz/sid206-toolkit">barisuraz/sid206-toolkit</a> deposunda (OEM dosyaları, sürüş logları, VIN, seri no ve anahtarlar hariç).</p>
+        <p>Tüm tarayıcılar, resmi SBL okuma/yazma araçları, <code>$23</code> SRAM + <code>TF-80SC</code> logger'ları, road dyno script'leri ve offline testler <a href="https://github.com/barisuraz/sid206-toolkit">barisuraz/sid206-toolkit</a> deposunda (OEM dosyaları, sürüş logları, VIN ve seri no hariç).</p>
 
         <ul>
           <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/README.md">README.md</a> — kurulum, güvenlik kilitleri ve CLI örnekleri (<code>sid206 obd|re|audit|backup|flash|log-tcm|dyno</code>)</li>
