@@ -71,9 +71,13 @@
         <span>~6 dk okuma</span>
       </p>
 
-      <p class="lede">2011 model bir Ford Mondeo Mk4.5 station wagon'u (<code>2.0 TDCi</code>, <code>DW10BTED4</code>, Aisin <code>TF-80SC</code> 6 ileri otomatik, ~300.000 km) enjektörleri sağlam, ECU yazılımı da önceki sahibinin yaptırdığı fiziksel DPF/EGR iptali dışında stok sanarak aldım. Sonradan tezgâh testinde dört piezo enjektör birden değişti ve ham UDS <code>$19 02</code> sorgusunda arıza lambasını hiç yakmayan bir <code>P0089</code> yakıt basıncı hatası çıktı (fabrikanın <code>0x04BC64</code> DTC tablosunda <code>P0089</code>'un hata sınıfı byte'ı <code>0x10</code>, yani MIL yakmayan tipte).</p>
+      <p class="lede">2011 model bir Ford Mondeo Mk4.5 station wagon'u (2.0 TDCi, DW10BTED4, Aisin <code>TF-80SC</code> 6 ileri otomatik, ~300.000 km) enjektörleri sağlam, ECU yazılımı da önceki sahibinin yaptırdığı fiziksel DPF/EGR iptali dışında stok sanarak aldım.</p>
 
-      <p>Kutuyu açmadan ECU'nun içinde tam olarak ne çalıştığını görmek için internetten birebir aynı <code>2 MiB</code> stok dosyayı alıp offline inceledim, ardından Ford'un resmi Secondary Bootloader'ı (<code>$35 RequestUpload</code>) üzerinden arabadaki <code>256 KiB</code> kalibrasyonu HS-CAN hattından çektim ve değişen <strong>8.398 byte'ın tamamını</strong> stokla karşılaştırarak sınıflandırdım. Arabanın içinden haberim olmayan bir yazılım çıktı: <strong>57 arıza kontrolü</strong> DTC tablosuna girmeden önceki debounce matrisinde kapatılmış, <strong>20 Torque-to-IQ tablosu</strong> <code>+%8–10</code> kaydırılarak otomatik şanzımana tork eksik bildirilmiş, dört sıcaklık ve limp-home koruması düzlenmiş, boost limitleri <code>2.670 mbar</code>'a çekilip 2.5 bar MAP sensörü tam gazların <strong>%82.2</strong>'sinde tıkalı bırakılmış ve üstüne Smoke Limiter #2 tamamen stok unutulmuş. Temiz stok tabloların üzerine sıfırdan yazdığım kalibrasyonla <code>180–183 PS</code> (<code>375–385 Nm</code>) bandına indim; sensör duvarına çarpma oranı <code>%5.0</code>'a düştü, kapalı bırakılan tüm güvenlik kontrolleri geri açıldı.</p>
+      <p>Sonradan tezgâh testinde dört piezo enjektör birden değişti ve ham UDS <code>$19 02</code> sorgusunda arıza lambasını hiç yakmayan bir <code>P0089</code> yakıt basıncı hatası çıktı. Fabrikanın <code>0x04BC64</code> DTC tablosunda <code>P0089</code> hata sınıfı byte'ı <code>0x10</code> olduğu için gösterge ışığı yanmıyor.</p>
+
+      <p>Kutuyu açmadan ECU'nun içinde ne çalıştığını görmek için internetten birebir aynı 2 MiB stok dosyayı alıp offline inceledim, ardından Ford'un resmi Secondary Bootloader'ı (<code>$35 RequestUpload</code>) üzerinden 256 KiB kalibrasyonu HS-CAN'dan çektim. Değişen <strong>8.398 byte'ın tamamı</strong> stokla diff'lenince araçta haberim olmayan bir yazılım çıktığı anlaşıldı: <strong>57 arıza kontrolü</strong> DTC tablosundan önceki katmanda kapatılmış, tork haritaları şanzımana eksik bilgi verecek şekilde kaydırılmış, sıcaklık korumaları düzlenmiş ve 2.5 bar MAP sensörü tam gazların <strong>%82.2</strong>'sinde duvara dayanmış.</p>
+
+      <p>Saf stok tabloların üzerine sıfırdan yazdığım kalibrasyonla kapalı kalan tüm güvenlik kontrollerini geri açtım ve sensör doyuma ulaşma oranını %5.0'a indirerek arabayı temiz biçimde 180–183 PS (375–385 Nm) bandına çıkardım.</p>
 
       <div class="kpi-strip" role="region" aria-label="Öne çıkan metrikler">
         <div class="kpi-card">
@@ -123,7 +127,9 @@
           <h2>1. Bellek haritası, <code>$27</code> LFSR ve Ford SBL üzerinden flash okuma <a class="heading-anchor" href="#re-and-sbl" aria-label="Bölüm 1 bağlantısı"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>BDM bağlantısı için 15 yıllık silikonlu alüminyum ECU kasasını açmak kartı esnetip kırma riski taşıdığı için işe internetten aldığım birebir aynı <code>2 MiB</code> stok <code>.FLS</code> dosyasıyla (<code>8G91-12K532-AC</code>) başladım. Disassembly, işlemcinin <code>ERCOSEK V4.1.16 MPC555</code> çalıştıran <strong>32-bit big-endian <code>MPC561/MPC562</code> PowerPC</strong> olduğunu doğruladı (TriCore sadece daha yeni SID208'lerde var; ayrıca başka bir araçtan alınan <code>.EPR</code> EEPROM dosyası PATS immobiliser anahtarlarını, VIN'i ve enjektör kodlarını tuttuğu için asla yazılmaz). Statik analiz ayrıca <code>CRC-32/MPEG-2</code> blok checksum'larını bit bit doğruladı ve sürüş sırasında <code>0x040240–0x040544</code> aralığını sürekli tarayan ikincil bir çalışma anı checksum'ı (<code>Cks2</code>, çağıran <code>0x562E0C</code>) ortaya çıkardı. Başlık CVN'si tutsa bile bu aralıktaki byte'ları değiştirmek ECU'yu hataya düşürüyor.</p>
+        <p>BDM bağlantısı için 15 yıllık silikonlu alüminyum ECU kasasını açmak kartı esnetip kırma riski taşıyor. O yüzden işe internetten aldığım birebir aynı 2 MiB stok <code>.FLS</code> dosyasıyla (<code>8G91-12K532-AC</code>) başladım. Disassembly, işlemcinin <code>ERCOSEK V4.1.16 MPC555</code> çalıştıran <strong>32-bit big-endian <code>MPC561/MPC562</code> PowerPC</strong> olduğunu doğruladı (TriCore daha yeni SID208'lerde var; ayrıca başka bir araçtan alınan <code>.EPR</code> EEPROM dosyası PATS anahtarlarını, VIN'i ve enjektör kodlarını tuttuğu için asla yazılmaz).</p>
+
+        <p>Statik analiz <code>CRC-32/MPEG-2</code> blok checksum'larını bit bit doğruladı ve sürüş sırasında <code>0x040240–0x040544</code> aralığını sürekli tarayan ikincil bir çalışma anı checksum'ı (<code>Cks2</code>, çağıran <code>0x562E0C</code>) ortaya çıkardı. Başlık CVN'si tutsa bile bu aralıktaki byte'ları değiştirmek ECU'yu hataya düşürüyor.</p>
 
         <pre role="region" aria-label="SID206 MPC561 bellek haritası" tabindex="0"><code>Bölge         Dosya Ofseti         CPU Sanal Adresi         Notlar
 Bootloader    0x000000..0x03FFFF   0x00000000..0x0003FFFF   1:1 eşli; reset @ 0x000100 -&gt; 0x00009F36
@@ -131,9 +137,15 @@ Calibration   0x040000..0x07FFFF   0x00840000..0x0087FFFF   +0x800000; SDA2 r2 =
 Application   0x080000..0x1CFFFF   0x00480000..0x005CFFFF   +0x400000; ERCOSEK V4.1.16 MPC555 RTOS
 Internal SRAM (yalnızca çalışma)   0x007F8000..0x007FFFFF   32 KiB; r13 = 0x007FFFF0; $23 2 alt pencere açar</code></pre>
 
-        <p>Programlama oturumu (<code>10 02</code>) ve genişletilmiş erişim (<code>10 03</code> Level <code>0x03</code>), UDS <code>$27 SecurityAccess</code> kilidinin arkasında duruyor. Van den Herrewegen ve Garcia'nın ESORICS 2018 bildirisinde (<em>Beneath the Bonnet</em>) incelendiği üzere Ford, 3 byte seed ve 5 byte gizli anahtar üzerinde 64 tur döndürülen 24-bit modifiye bir Galois LFSR kullanıyor (<code>init = 0xC541A9</code>, <code>tap = 0x909028</code>). İnternetteki hazır Ford script'lerinin SID206'da çalışmamasının sebebi, Boot (<code>0x02E2C8</code>) ve App (<code>0x19FCA0</code>) içindeki handler'ların 5 byte'lık anahtarı (<code>0x022231</code> ve <code>0x0A26CE</code>) ters byte sırasıyla yüklemesi. Kaydırma yazmacı <code>GF(2)</code> üzerinde lineer olduğu için CAN hattında yakalanan tek bir geçerli <code>(seed, key)</code> çifti 40-bit gizli anahtarı milisaniyeler içinde çıkarıyor. Level <code>0x03</code> kilidini açınca <code>$23 ReadMemoryByAddress</code> açıldı; ancak sınır tablosu (<code>0x1A565C</code>) tüm flash adreslerini <code>NRC 0x31</code> ile reddedip yalnızca iki dahili SRAM penceresine izin veriyor: <code>0x007F8940..0x007F8ADF</code> ve <code>0x007F8B90..0x007FF7FF</code>.</p>
+        <p>Programlama oturumu (<code>10 02</code>) ve genişletilmiş erişim (<code>10 03</code> Level <code>0x03</code>), UDS <code>$27 SecurityAccess</code> kilidinin arkasında duruyor. Van den Herrewegen ve Garcia'nın ESORICS 2018 bildirisinde (<em>Beneath the Bonnet</em>) incelendiği üzere Ford, 3 byte seed ve 5 byte gizli anahtar üzerinde 64 tur döndürülen 24-bit modifiye bir Galois LFSR kullanıyor (<code>init = 0xC541A9</code>, <code>tap = 0x909028</code>).</p>
 
-        <p>Günlük kullandığım arabada RAM üzerinden kendi PowerPC kodumu çalıştırmak yerine, Boot bloğu içinde adı geçen Ford'un resmi Secondary Bootloader'ını (<code>0x004290</code>'daki <code>6G91-14C273-DH.vbf</code>) paketinden çıkarıp disassemble ettim. Bu <code>32 KiB</code>'lık RAM imajını inceleyince Ford'un dokunulmamış SBL'sinin yazma servisi <strong><code>$34 RequestDownload</code></strong> yanında okuma servisi <strong><code>$35 RequestUpload</code></strong>'ı da yerel olarak içerdiğini gördüm. Statik call-graph kontrolü <code>flash_erase</code> (<code>0x007FCA84</code>) ve <code>flash_write</code> (<code>0x007FC920</code>) fonksiyonlarına <code>$35</code> yolundan erişilemediğini doğruladı. Bunun ardından macOS'ta Tactrix OpenPort 2.0 J2534 kablosu üzerinden çalıştırdığım bir Python script'i, arabanın canlı <code>256 KiB</code> kalibrasyonunu CRC-16 doğrulamasıyla <strong>~35 saniyede</strong> çekti. (Detaylar <a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sid206-firmware-re.md">firmware-re.md</a> ve <a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sbl-6g91-14c273-dh-re.md">sbl-re.md</a> dosyalarında.)</p>
+        <p>İnternetteki hazır Ford script'lerinin SID206'da çalışmamasının sebebi, Boot (<code>0x02E2C8</code>) ve App (<code>0x19FCA0</code>) handler'larının 5 byte'lık anahtarı (<code>0x022231</code> ve <code>0x0A26CE</code>) ters byte sırasıyla yüklemesi. Kaydırma yazmacı <code>GF(2)</code> üzerinde lineer olduğu için CAN hattında yakalanan tek bir geçerli <code>(seed, key)</code> çifti 40-bit gizli anahtarı milisaniyeler içinde çıkarıyor.</p>
+
+        <p>Level <code>0x03</code> kilidini açınca <code>$23 ReadMemoryByAddress</code> açıldı; ancak sınır tablosu (<code>0x1A565C</code>) tüm flash adreslerini <code>NRC 0x31</code> ile reddediyor. Yalnızca iki dahili SRAM penceresine izin veriliyor: <code>0x007F8940..0x007F8ADF</code> ve <code>0x007F8B90..0x007FF7FF</code>.</p>
+
+        <p>Günlük kullandığım arabada RAM üzerinden kendi PowerPC kodumu çalıştırmak yerine, Boot bloğunda adı geçen Ford'un resmi Secondary Bootloader'ını (<code>0x004290</code>'daki <code>6G91-14C273-DH.vbf</code>) paketinden çıkarıp disassemble ettim. Bu 32 KiB'lık RAM imajını inceleyince Ford'un dokunulmamış SBL'sinin yazma servisi <strong><code>$34 RequestDownload</code></strong> yanında okuma servisi <strong><code>$35 RequestUpload</code></strong>'ı da yerel olarak içerdiğini gördüm.</p>
+
+        <p>Statik call-graph kontrolü <code>flash_erase</code> (<code>0x007FCA84</code>) ve <code>flash_write</code> (<code>0x007FC920</code>) fonksiyonlarına <code>$35</code> yolundan erişilemediğini doğruladı. Bunun ardından macOS'ta Tactrix OpenPort 2.0 J2534 kablosu üzerinden çalıştırdığım bir Python script'i, arabanın canlı 256 KiB kalibrasyonunu CRC-16 doğrulamasıyla ~35 saniyede çekti. (Detaylar <a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sid206-firmware-re.md">firmware-re.md</a> ve <a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sbl-6g91-14c273-dh-re.md">sbl-re.md</a> dosyalarında.)</p>
 
         <details class="tech-note">
           <summary>UDS Boot → SBL geçişi ve 35 saniyelik OBD okuma/yazma akışı</summary>
@@ -151,7 +163,7 @@ Internal SRAM (yalnızca çalışma)   0x007F8000..0x007FFFFF   32 KiB; r13 = 0x
           <h2>2. Stokla statik diff: değişen 8.398 byte'ın sınıflandırılması <a class="heading-anchor" href="#audit" aria-label="Bölüm 2 bağlantısı"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>Arabadan çekilen <code>256 KiB</code> kalibrasyonu stokla diff'lemek, aracın DPF/EGR anahtarları dışında stok olmaktan çok uzak olduğunu gösterdi. PowerPC disassembly'sinden çıkarılan <code>4.784</code> referansla <code>sid206 audit</code> çalıştırıldı ve değişen <strong>8.398 byte'ın tamamı</strong> sıfır açıklanmayan byte kalacak şekilde sınıflandırıldı:</p>
+        <p>Arabadan çekilen 256 KiB kalibrasyonu stokla diff'lemek, aracın DPF/EGR anahtarları dışında stok olmaktan çok uzak olduğunu gösterdi. PowerPC disassembly'sinden çıkarılan 4.784 referansla <code>sid206 audit</code> çalıştırıldı ve değişen <strong>8.398 byte'ın tamamı</strong> sıfır açıklanmayan byte kalacak şekilde sınıflandırıldı.</p>
 
         <figure class="wide">
           <div class="chart-frame">
@@ -177,7 +189,7 @@ Internal SRAM (yalnızca çalışma)   0x007F8000..0x007FFFFF   32 KiB; r13 = 0x
           </figcaption>
         </figure>
 
-        <p><strong>Debounce katmanında kapatılan 57 arıza kontrolü:</strong> Arıza işleyicisi <code>0x50A9AC</code>'nin disassembly'si, standart DTC editörlerinin bu iptallerin çoğunu neden göremediğini açıklıyor. Fonksiyon 279 satırlık DTC tablosuna (<code>0x04ABC4–0x04CA48</code>) gitmeden önce <code>0x048E84–0x049086</code> aralığındaki debounce matrisinden adım artışı <code>r5</code>'i okuyor. <code>r5 == 0</code> olduğunda <code>0x50AA70</code> / <code>0x50AAEC</code> dallanması <code>fault_active</code> bayrağını sıfırlayıp DTC tablosuna hiç uğramadan geri dönüyor. Devre dışı bırakılan <code>86</code> kontrolden yalnızca <code>29</code>'u DTC tablosunda görünüyordu; kalan <strong>57 tanesi standart DTC diff'lerinde %100 stok görünüyordu</strong>. Bunların arasında düşük rail basıncı (<code>P0087</code>; basınç çöktüğünde sadece MIL yakmayan <code>P0089</code> kalmasının sebebi bu), dört piezo enjektör (<code>P0201–P0204</code>, <code>P1201–P1204</code>, <code>P1551–P1554</code>), gaz pedalı sensörleri, radyatör fanı, klima basıncı (geniş bir <code>P14xx</code> silme işleminde arada kaynamış), <code>12</code> ABS/TCM/çarpışma CAN kodu ve dahili CPU testi <code>P0606</code> bulunuyordu.</p>
+        <p>Arıza işleyicisi <code>0x50A9AC</code>'nin disassembly'si, standart DTC editörlerinin bu iptallerin çoğunu neden göremediğini açıklıyor. Fonksiyon 279 satırlık DTC tablosuna (<code>0x04ABC4–0x04CA48</code>) gitmeden önce <code>0x048E84–0x049086</code> aralığındaki debounce matrisinden adım artışı <code>r5</code>'i okuyor. <code>r5 == 0</code> olduğunda <code>0x50AA70</code> / <code>0x50AAEC</code> dallanması <code>fault_active</code> bayrağını sıfırlayıp DTC tablosuna hiç uğramadan geri dönüyor.</p>
 
         <pre role="region" aria-label="0x50A9AC iki katmanlı arıza işleyicisinin sadeleştirilmiş C pseudo kodu" tabindex="0"><code>/* 0x50A9AC MPC561 disassembly'sinden sadeleştirilmiştir (çağıranlar @ 0x0A5774+) */
 uint8_t step = debounce_matrix[id].step;     /* 0x048E84..0x049086 (r5) */
@@ -189,9 +201,16 @@ if (step == 0) {                             /* 0x50AA70 / 0x50AAEC */
 dtc_entry_t *e = &amp;dtc_table[id];             /* 0x04ABC4..0x04CA48 (279 x 28 B) */
 report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
 
-        <p><strong>Kaydırılmış Torque-to-IQ tabloları, düzlenmiş limitörler ve unutulan duman haritası:</strong> Gerçek tork limitörlerini düzgünce yükseltmek yerine, torku yakıt miktarına çeviren 20 Torque-to-IQ haritası (<code>2.827</code> B) <code>200 Nm</code> üstünde <code>+%8–10</code> şişirilmiş. Bildirilen Nm başına daha fazla yakıt basıldığı için ECU Aisin otomatik şanzımana CAN üzerinden gerçek torku ~%10 eksik bildirmiş ve sıcak rölantiyi bozmuş. Ayrıca hararet koruması (<code>0x0790E2</code>) sıfırlanmış, sıcaklık ve rakım limitörleri <code>450 Nm</code>'ye, limp-home limiti <code>300 Nm</code>'ye düzlenmiş, emme havası/baro boost limitleri <code>100 °C</code>'de bile <code>2.670 mbar</code>'a çekilmiş, bir <code>NTC</code> sıcaklık eğrisi <code>115 °C</code>'den <code>205 °C</code>'ye bozulmuş ve Smoke #1 <code>64.7 mg</code>'a açılırken <strong>Smoke Limiter #2 (<code>0x069A62</code>) %100 stok (4.000 RPM'de <code>54.0 mg</code>) bırakılmış</strong>.</p>
+        <p>8.398 byte'lık inceleme dört belirgin sorun grubunu ortaya çıkardı:</p>
 
-        <p>Araç bana DPF ve EGR fiziksel olarak sökülmüş hâlde geldi; bu repoda da bilerek hiçbir emisyon iptal aracı ya da kalibrasyon oluşturucu yer almıyor. Güç için haritalara dokunmadan önce saf stok tabloları geri yükledim, yalnızca araçtaki mevcut fiziksel donanıma karşılık gelen anahtarları bıraktım (donanım geri takılırsa kolayca tam fabrika hâline dönebilecek şekilde), kapatılan 57 güvenlik kontrolünün tamamını yeniden açtım ve sıcak rölantinin <code>5.2 RPM</code> standart sapmaya oturduğunu gördüm. (<a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/tune-audit-case-study.md">Tüm byte dökümü</a>.)</p>
+        <ul>
+          <li><strong>Debounce katmanında kapatılan 57 kontrol:</strong> Devre dışı bırakılan 86 kontrolden yalnızca 29'u DTC tablosundaydı. Kalan 57'si standart DTC diff'lerinde %100 stok görünüyordu; içlerinde düşük rail basıncı (<code>P0087</code>, geriye yalnızca MIL yakmayan <code>P0089</code> kalmış), dört piezo enjektör (<code>P0201–P0204</code>, <code>P1201–P1204</code>, <code>P1551–P1554</code>), gaz pedalı sensörleri, radyatör fanı, klima basıncı (geniş bir <code>P14xx</code> silmesinde arada gitmiş), 12 ABS/TCM/çarpışma CAN kodu ve dahili CPU testi <code>P0606</code> vardı.</li>
+          <li><strong>Kaydırılmış Torque-to-IQ haritaları (2.827 B):</strong> Torku yakıta çeviren 20 tablo 200 Nm üstünde +%8–10 şişirilmişti. Bu da Aisin şanzımana CAN üzerinden torkun ~%10 eksik gitmesine ve sıcak rölantinin bozulmasına yol açmış.</li>
+          <li><strong>Düzlenen korumalar ve sensör hatası:</strong> Hararet koruması (<code>0x0790E2</code>) sıfırlanmış, sıcaklık ve rakım limitörleri 450 Nm'ye, limp-home 300 Nm'ye düzlenmiş, boost limitleri 100 °C'de bile 2.670 mbar'a çekilmiş ve bir NTC sıcaklık eğrisi 115 °C'den 205 °C'ye kaydırılmış.</li>
+          <li><strong>Unutulan Smoke Limiter #2:</strong> Smoke #1 64.7 mg'a açılırken Smoke Limiter #2 (<code>0x069A62</code>) 4.000 RPM'de 54.0 mg olarak %100 stok bırakılmış.</li>
+        </ul>
+
+        <p>Araç bana DPF ve EGR fiziksel olarak sökülmüş hâlde geldi; bu repoda da bilerek hiçbir emisyon iptal aracı ya da kalibrasyon oluşturucu yer almıyor. Güç için haritalara dokunmadan önce saf stok tabloları geri yükledim, yalnızca araçtaki mevcut fiziksel donanıma karşılık gelen anahtarları bıraktım (donanım geri takılırsa kolayca tam fabrika hâline dönebilecek şekilde), kapatılan 57 güvenlik kontrolünün tamamını açtım ve sıcak rölantinin 5.2 RPM standart sapmaya oturduğunu gördüm. (<a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/tune-audit-case-study.md">Tüm byte dökümü</a>.)</p>
       </section>
 
       <section id="road-bugs" class="section-band">
@@ -200,6 +219,8 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
         </div>
 
         <p>Standart 5–10 Hz OBD PID sorgulaması anlık rail basıncı düşüşlerini, VNT (değişken geometrili turbo) kanatçık salınımını veya vites geçişlerindeki tork konvertörü kaymasını yakalayamıyor. Sekiz flash revizyonu boyunca whitelist'teki <code>$23</code> SRAM pencerelerini eşzamanlı <code>TF-80SC</code> şanzıman telemetrisiyle birlikte loglamak, statik disassembly'nin tek başına gösteremediği dört sorunu ortaya çıkardı.</p>
+
+        <h3 id="pump-ceiling">3.1 Yüksek basınç pompası debi sınırı (<code>v2</code> vs <code>v2.1</code>) <a class="heading-anchor" href="#pump-ceiling" aria-label="Bölüm 3.1 bağlantısı"><span aria-hidden="true">#</span></a></h3>
 
         <figure class="wide">
           <div class="chart-frame">
@@ -225,12 +246,16 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           </figcaption>
         </figure>
 
-        <p><strong>1. Yüksek basınç pompası debi sınırı (<code>v2</code> vs <code>v2.1</code>):</strong> Erken bir test sürümünde (<code>v2</code>) <code>1.600 bar</code>'da <code>75–79 mg/stroke</code> istemek 300.000 km'deki yakıt pompasının orta devir debisini aştı. Gerçek rail basıncı <code>118</code> kez hedefin <code>80 bar</code>'dan fazla altına düştü ve <code>2.900 RPM</code> civarında <code>-195 bar</code>'a kadar indi. Tepe talebi <code>70.5–72 mg/stroke</code> seviyesine (<code>v2.1</code>) indirmek <code>&gt;80 bar</code> düşüşleri <code>118</code>'den <code>1</code>'e (ve <code>&gt;100 bar</code> düşüşleri <code>0</code>'a) düşürdü; <code>2.875 RPM</code>'deki ölçülen güç <code>103.5 PS</code>'ten <code>125.6 PS</code>'e çıktı.</p>
+        <p>Erken bir test sürümünde (<code>v2</code>) 1.600 bar'da 75–79 mg/stroke istemek 300.000 km'deki yakıt pompasının orta devir debisini aştı. Gerçek rail basıncı 118 kez hedefin 80 bar'dan fazla altına düştü ve 2.900 RPM civarında -195 bar'a kadar indi.</p>
+
+        <p>Tepe talebi 70.5–72 mg/stroke seviyesine (<code>v2.1</code>) indirmek &gt;80 bar düşüşleri 118'den 1'e (ve &gt;100 bar düşüşleri 0'a) düşürdü; 2.875 RPM'deki ölçülen güç 103.5 PS'ten 125.6 PS'e çıktı.</p>
 
         <div class="callout">
           <p class="callout-title">Bulgu: daha az yakıt istemek +22.1 PS kazandırdı</p>
           <p>Rail basıncı çöktüğünde enjektör açılma süresi ideal yanma penceresinin dışına uzar. Tepe yakıt talebini ~6 mg/stroke geri çekmek basıncı hedefte tuttu ve 2.875 RPM'de +22.1 PS ekledi.</p>
         </div>
+
+        <h3 id="auto-pedal">3.2 Otomatik Drive pedal dallanması (<code>0x07873E</code>) ve ikiz eğri (<code>0x0485B4</code>) <a class="heading-anchor" href="#auto-pedal" aria-label="Bölüm 3.2 bağlantısı"><span aria-hidden="true">#</span></a></h3>
 
         <figure class="wide">
           <div class="chart-frame">
@@ -256,16 +281,26 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           </figcaption>
         </figure>
 
-        <p><strong>2. Otomatik Drive pedal dallanması (<code>0x5CF024 → 0x07873E</code>) ve ikiz eğri (<code>0x0485B4</code>):</strong> Altı standart Driver's Wish haritasını (<code>0x051AE0–0x0524E0</code>) düzenlemek Drive modunda yarım gazda hiçbir değişiklik yaratmadı. <code>0x5CF024</code> disassembly'si sebebini gösterdi: otomatik şanzıman Drive konumundayken kod akışı o altı haritayı atlayıp <code>0x07873E</code>'deki <code>16×16</code> pedal-hız tablosunu okuyor (<code>180 km/h</code> üzerindeki <code>%25–32</code>'lik kısılma da burada). Sonradan <code>0x5CEE88</code> referansında bunun <code>160 km/h</code> üzerinde PCM-TCM yük oranının böleni olarak kullanılan <code>0x0485B4</code> 1D eğrisini yakaladım. İkisini birlikte güncellemek gaz tepkisini ve yüksek hız küçültmelerini düzeltti.</p>
+        <p>Altı standart Driver's Wish haritasını (<code>0x051AE0–0x0524E0</code>) düzenlemek Drive modunda yarım gazda hiçbir değişiklik yaratmadı. <code>0x5CF024</code> disassembly'si sebebini gösterdi: otomatik şanzıman Drive konumundayken kod akışı o altı haritayı atlayıp <code>0x07873E</code>'deki 16×16 pedal-hız tablosunu okuyor (180 km/h üzerindeki %25–32'lik kısılma da burada).</p>
 
-        <p><strong>3. Boost PID döngüsünde sensör-sınır kör noktası:</strong> Stok SID206 firmware'inde MAP (emme manifoldu basıncı) ADC doğrusallaştırma tablosu <code>4.751 V = 2.500,0 mbar</code>'da sabitleniyor. <code>v23.1</code> sürümünde <code>2.460 mbar</code> hedefleyip VNT kanatçıklarını fazla kapalı tutmak tam gaz örneklerinin <code>%29.1</code>'ini <code>2.500 mbar</code> duvarına itti; VNT görevi <code>%1.9</code>'a inip egzoz karşı basıncını yükseltti. Hedef boost'u <code>2.430–2.440 mbar</code>'a çekip üst devir VNT feedforward tabanını açmak (<code>%-9</code> ile <code>%-29</code>, <code>%8</code> taban) duvara çarpma oranını 6 kat azalttı (<code>%5.0</code>), basınç salınımını düşürdü ve <code>4.000–4.250 RPM</code> medyan gücünü <code>157.3</code>'ten <code>162.4 PS</code>'e çıkardı.</p>
+        <p>Sonradan <code>0x5CEE88</code> referansında bunun 160 km/h üzerinde PCM-TCM yük oranının böleni olarak kullanılan <code>0x0485B4</code> 1D eğrisini yakaladım. İkisini birlikte güncellemek gaz tepkisini ve yüksek hız küçültmelerini düzeltti.</p>
+
+        <h3 id="map-clamp">3.3 2.500 mbar MAP sensör sınırı kör noktası <a class="heading-anchor" href="#map-clamp" aria-label="Bölüm 3.3 bağlantısı"><span aria-hidden="true">#</span></a></h3>
+
+        <p>Stok SID206 firmware'inde MAP (emme manifoldu basıncı) ADC doğrusallaştırma tablosu 4.751 V = 2.500,0 mbar'da sabitleniyor. <code>v23.1</code> sürümünde 2.460 mbar hedefleyip VNT kanatçıklarını fazla kapalı tutmak tam gaz örneklerinin %29.1'ini 2.500 mbar duvarına itti; VNT görevi %1.9'a inip egzoz karşı basıncını yükseltti.</p>
+
+        <p>Hedef boost'u 2.430–2.440 mbar'a çekip üst devir VNT feedforward tabanını açmak (-9% ile -29%, 8% taban) duvara çarpma oranını 6 kat azalttı (%5.0), basınç salınımını düşürdü ve 4.000–4.250 RPM medyan gücünü 157.3'ten 162.4 PS'e çıkardı.</p>
 
         <div class="callout">
           <p class="callout-title">Bulgu: 4.751 V MAP sınırının üstünde PID hatası 0 okunuyor</p>
           <p>Boost hedefi 2.500 mbar iken gerçek basınç 2.650 mbar'a fırlarsa, sınırda kilitlenen ADC PID kontrolcüsüne hâlâ 2.500 mbar bildirir. Hata 0 mbar göründüğü için ECU anlık yükselmeyi kesmek üzere turbo kanatçıklarını açmaz.</p>
         </div>
 
-        <p><strong>4. Ek yakıt yolu (<code>0x5C6CFC</code>):</strong> İlk <code>v2.1</code> denemelerinde dip gazda hafif siyah duman görülüyordu ve loglarda Smoke #1 <code>71.5 mg</code> iken enjekte edilen yakıtın <code>76.1 mg</code>'a çıktığı okunuyordu. Duman limitörü rutinini (<code>0x5C6CFC</code>) disassemble edince iki ek terim çıktı: Ankara'nın ~850 m rakımında <code>+0.7–1.3 mg</code> ekleyen barometrik duman ofset haritası (<code>0x069C42</code>) ve <code>3.750 RPM</code> altında toplama eklenen Pilot A ön enjeksiyonu. <code>1.500–2.000 RPM</code> altındaki satırları stoka çevirmek ilk basıştaki dumanı kesti; Smoke #1 ve #2'yi temiz bir <code>16.5–16.9:1</code> hava-yakıt oranında hizalayıp sıcak tam yük SOI'si (enjeksiyon avansı, <code>+1.0°..+2.5°</code>) ve sıcak uzun yol ekonomi SOI'si (<code>1.500–2.500 RPM</code>'de <code>+0.4°..+1.5°</code>, soğutma suyu <code>&gt;= 77 °C</code>) ekleyince görünür duman sıfırlandı ve rail basıncı Ford'un dokunulmamış <code>1.650 bar</code> sınırının altında <code>+0.8 bar</code> medyan hatayla oturdu.</p>
+        <h3 id="additive-smoke">3.4 <code>0x5C6CFC</code> içindeki ek yakıt yolu <a class="heading-anchor" href="#additive-smoke" aria-label="Bölüm 3.4 bağlantısı"><span aria-hidden="true">#</span></a></h3>
+
+        <p>İlk <code>v2.1</code> denemelerinde dip gazda hafif siyah duman görülüyordu ve loglarda Smoke #1 71.5 mg iken enjekte edilen yakıtın 76.1 mg'a çıktığı okunuyordu. <code>0x5C6CFC</code> rutinini disassemble edince iki ek terim çıktı: Ankara'nın ~850 m rakımında +0.7–1.3 mg ekleyen barometrik duman ofset haritası (<code>0x069C42</code>) ve 3.750 RPM altında toplama eklenen Pilot A ön enjeksiyonu.</p>
+
+        <p>1.500–2.000 RPM altındaki satırları stoka çevirmek ilk basıştaki dumanı kesti. Smoke #1 ve #2'yi temiz bir 16.5–16.9:1 hava-yakıt oranında hizalayıp sıcak tam yük SOI'si (+1.0°..+2.5°) ve sıcak uzun yol ekonomi SOI'si (1.500–2.500 RPM'de +0.4°..+1.5°, soğutma suyu &gt;= 77 °C) ekleyince görünür duman sıfırlandı ve rail basıncı Ford'un dokunulmamış 1.650 bar sınırının altında +0.8 bar medyan hatayla oturdu.</p>
       </section>
 
       <section id="results" class="section-band">
@@ -273,7 +308,7 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           <h2>4. Deniz seviyesi log karşılaştırması ve donanım sınırları <a class="heading-anchor" href="#results" aria-label="Bölüm 4 bağlantısı"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>Ekim başında eski yazılımla alınan deniz seviyesi loglarını İstanbul'daki deniz seviyesi loglarıyla (<code>1.022–1.023 mbar</code> baro, <code>189 km/h</code>'ye kadar temiz hızlanmalar) kıyaslamak, eski yazılımın turboyu sensör aralığının çok ötesine iterken son kalibrasyonumuzdan <strong>25–35 PS daha az güç</strong> ürettiğini gösterdi.</p>
+        <p>Ekim başında eski yazılımla alınan deniz seviyesi loglarını İstanbul'daki deniz seviyesi loglarıyla (1.022–1.023 mbar baro, 189 km/h'ye kadar temiz hızlanmalar) kıyaslamak, eski yazılımın turboyu sensör aralığının çok ötesine iterken son kalibrasyonumuzdan <strong>25–35 PS daha az güç</strong> ürettiğini gösterdi.</p>
 
         <figure class="wide">
           <div class="chart-frame">
@@ -299,7 +334,9 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           </figcaption>
         </figure>
 
-        <p>Önceki yazılım boost limitlerini <code>2.670 mbar</code>'a çekip VNT'yi stok bıraktığı ve <code>P003A</code>, <code>P2566</code>, <code>P0048</code>, <code>P0108</code> kontrollerini kapattığı için hava akışı <code>161.1 g/s</code> medyan (<code>166.2 g/s</code> tepe, yani <strong>~2.7–2.8 bar</strong> mutlak basınç) seviyesine çıkmış, MAP sensörü tam gazların <code>%82.2</code>'sinde <code>2.490 mbar</code>'da kilitli kalmış ve rail <code>1.728–1.800 bar</code>'a fırlamış. Smoke Limiter #2 <code>54.0 mg</code>'da stok kaldığı için ise güç <code>~145–157 PS</code>'te tıkanmış. Son Stage 1 kalibrasyonumuz (<code>v23.2</code> deniz seviyesinde loglandı, son orta devir tork + VNT ayarıyla <code>v23.3_final</code> derlendi, <code>0 / 6.819</code> açıklanamayan byte) <strong>300–400 mbar daha az gerçek boost</strong> (<code>131.5 g/s</code> MAF) ile krankta <strong>180–183 PS</strong> (<code>375–385 Nm</code>) üretiyor; bu sonuç Ford'un dokunulmamış OEM tork-IQ eğrisinden sürtünme düşülerek ve kilitli vites road-dyno loglarıyla doğrulandı.</p>
+        <p>Önceki yazılım boost limitlerini 2.670 mbar'a çekip VNT'yi stok bıraktığı ve <code>P003A</code>, <code>P2566</code>, <code>P0048</code>, <code>P0108</code> kontrollerini kapattığı için hava akışı 161.1 g/s medyan (166.2 g/s tepe, ~2.7–2.8 bar mutlak basınç) seviyesine çıkmış. MAP sensörü tam gazların %82.2'sinde 2.490 mbar'da kilitli kalırken rail 1.728–1.800 bar'a fırlamış; ancak Smoke Limiter #2 54.0 mg'da stok kaldığı için güç ~145–157 PS'te tıkanmış.</p>
+
+        <p>Son Stage 1 kalibrasyonumuz (<code>v23.2</code> deniz seviyesinde loglandı, son orta devir tork + VNT ayarıyla <code>v23.3_final</code> derlendi, 6.819 byte'tan 0 bilinmeyen) <strong>300–400 mbar daha az gerçek boost</strong> (131.5 g/s MAF) ile krankta <strong>180–183 PS</strong> (375–385 Nm) üretiyor; bu sonuç Ford'un dokunulmamış OEM tork-IQ eğrisinden sürtünme düşülerek ve kilitli vites road-dyno loglarıyla doğrulandı.</p>
 
         <div tabindex="0" role="region" aria-labelledby="results-table-caption" class="table-wrapper wide">
           <table>
@@ -390,7 +427,9 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           </figcaption>
         </figure>
 
-        <p><strong>Donanım sınırları ve durma noktası:</strong> Stok donanımda <code>~180–183 PS</code> pratik sınırın tam üstünde duruyor. Üst devir VNT görevi <code>%3.5–6.0</code> bandına inmiş durumda, fabrika MAP sensörü <code>2.5 bar</code>'da doyuma ulaşıyor, rail limitörleri <code>1.650 bar</code>'da kesiyor ve Aisin <code>TF-80SC</code> şanzıman uzun ömür için <code>~400 Nm</code> altını istiyor. Şanzıman beyninde (<code>0x7E1</code>) yaptığım HS-CAN taraması zaten Ford'un en güncel <code>7G9N-14C337-FK</code> yazılımının yüklü olduğunu gösterdi; Renesas SuperH tabanlı bir TCM'i değiştirmenin brick maliyeti hidrolik şanzımandaki kazanca değmeyeceği için orayı stok bıraktım. ECU torku doğru bildirmeye başladığında TCM loglarında ana hat basıncı selenoid akımı (<code>SLT</code>, düşük akım = yüksek basınç) tam gazda stoktaki <code>469 mA</code>'den <code>352 mA</code>'e indi. Günlük sürüşte vites geçişleri belirgin şekilde düzeldi, sıcak rölanti oturdu, egzoz dumanı kesildi ve yakıt göstergesi tutarlı okumaya başladı.</p>
+        <p><strong>Donanım sınırları ve durma noktası:</strong> Stok donanımda ~180–183 PS pratik sınırın tam üstünde duruyor. Üst devir VNT görevi %3.5–6.0 bandına inmiş durumda, fabrika MAP sensörü 2.5 bar'da doyuma ulaşıyor, rail limitörleri 1.650 bar'da kesiyor ve Aisin <code>TF-80SC</code> şanzıman uzun ömür için ~400 Nm altını istiyor.</p>
+
+        <p>Şanzıman beyninde (<code>0x7E1</code>) yaptığım HS-CAN taraması zaten Ford'un en güncel <code>7G9N-14C337-FK</code> yazılımının yüklü olduğunu gösterdi; Renesas SuperH tabanlı bir TCM'i değiştirmenin brick maliyeti hidrolik şanzımandaki kazanca değmeyeceği için orayı stok bıraktım. ECU torku doğru bildirmeye başladığında TCM loglarında ana hat basıncı selenoid akımı (<code>SLT</code>, düşük akım = yüksek basınç) tam gazda stoktaki 469 mA'den 352 mA'e indi. Günlük sürüşte vites geçişleri belirgin şekilde düzeldi, sıcak rölanti oturdu, egzoz dumanı kesildi ve yakıt göstergesi tutarlı okumaya başladı.</p>
       </section>
 
       <section id="ai" class="section-band">
@@ -398,7 +437,7 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           <h2>5. LLM destekli disassembly üzerine notlar <a class="heading-anchor" href="#ai" aria-label="Bölüm 5 bağlantısı"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>LLM esas olarak hacim sorununu çözdü: <code>2 MiB</code> PowerPC disassembly'sini okunabilir C mantığına çevirmek, <code>8.398</code> değişen byte'ı <code>4.784</code> referansla eşleştirmek ve <code>0x5CF024</code>, <code>0x5CEE88</code>, <code>0x5C6CFC</code> çağrı noktalarını izlemek elle haftalar sürerdi.</p>
+        <p>LLM esas olarak hacim sorununu çözdü: 2 MiB PowerPC disassembly'sini okunabilir C mantığına çevirmek, 8.398 değişen byte'ı 4.784 referansla eşleştirmek ve <code>0x5CF024</code>, <code>0x5CEE88</code>, <code>0x5C6CFC</code> çağrı noktalarını izlemek elle haftalar sürerdi.</p>
 
         <p>Flash'a dokunan hiçbir adımda LLM çıktısına doğrudan güvenmedim. Her tablo adresi ve dallanma koşulu MPC561 assembly'sinden teyit edildi; flash aracım CAN hattını açmadan önce offline <code>CRC-32/MPEG-2</code>, <code>Cks2</code> değişmezliği, başlık/son korumaları ve donanım seri numarası onayı istiyor; sekiz revizyon boyunca alınan canlı <code>$23</code> SRAM logları da tek başına statik analizin gösteremeyeceği donanım sınırlarını yakaladı.</p>
       </section>
@@ -414,7 +453,7 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/README.md">README.md</a> — kurulum, güvenlik kilitleri ve CLI örnekleri (<code>sid206 obd|re|audit|backup|flash|log-tcm|dyno</code>)</li>
           <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sid206-firmware-re.md">docs/sid206-firmware-re.md</a> — tam <code>MPC561</code> memory map, CVN, <code>$27/$23/$31</code> tabloları ve DTC yapısı</li>
           <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sbl-6g91-14c273-dh-re.md">docs/sbl-6g91-14c273-dh-re.md</a> — <code>6G91-14C273-DH.vbf</code> SBL disassembly, scheduler, dispatch tablosu ve call-graph kanıtı</li>
-          <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/tune-audit-case-study.md">docs/tune-audit-case-study.md</a> — <code>8.398</code> byte'lık analizin tamamı ve TunerPro map ofset tablosu</li>
+          <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/tune-audit-case-study.md">docs/tune-audit-case-study.md</a> — 8.398 byte'lık analizin tamamı ve TunerPro map ofset tablosu</li>
         </ul>
       </section>
     </article>

@@ -71,9 +71,13 @@
         <span>~6 min read</span>
       </p>
 
-      <p class="lede">I bought a 2011 Ford Mondeo Mk4.5 estate (<code>2.0 TDCi</code>, <code>DW10BTED4</code>, Aisin <code>TF-80SC</code> 6-speed automatic, ~300,000 km) thinking the injectors were healthy and the ECU ran stock firmware aside from a previous owner's physical DPF and EGR delete. Bench testing later forced replacing all four piezo injectors, and a raw UDS <code>$19 02</code> query returned a <code>P0089</code> fuel-pressure code that never lit the dashboard check-engine lamp (in the factory <code>0x04BC64</code> DTC table, <code>P0089</code> carries fault-class byte <code>0x10</code>, confirmed non-MIL).</p>
+      <p class="lede">I bought a 2011 Ford Mondeo Mk4.5 estate (2.0 TDCi, DW10BTED4, Aisin <code>TF-80SC</code> 6-speed automatic, ~300,000 km) thinking the injectors were healthy and the ECU ran stock firmware aside from a previous owner's physical DPF and EGR delete.</p>
 
-      <p>To check what was actually flashed on the ECU without prying open the housing, I analyzed a matching <code>2 MiB</code> stock binary offline, dumped the car's <code>256 KiB</code> calibration over HS-CAN via Ford's official Secondary Bootloader (<code>$35 RequestUpload</code>), and attributed all <strong>8,398 modified bytes</strong> against stock. The binary on the car turned out to be an undisclosed remap: <strong>57 fault monitors</strong> were disabled in a pre-DTC debounce matrix, <strong>20 Torque-to-IQ tables</strong> were skewed <code>+8–10%</code> (under-reporting torque to the automatic transmission), four thermal and limp-home limiters were flattened, and Smoke Limiter #2 was left stock while boost limits were raised to <code>2,670 mbar</code>, saturating the 2.5-bar MAP sensor for <strong>82.2%</strong> of full-throttle driving. Rebuilding on stock tables brought the car to <code>180–183 PS</code> (<code>375–385 Nm</code>) with <code>5.0%</code> sensor saturation and zero disabled safety checks.</p>
+      <p>Bench testing later forced replacing all four piezo injectors, and a raw UDS <code>$19 02</code> query returned a <code>P0089</code> fuel-pressure code that never lit the dashboard check-engine lamp. In the factory <code>0x04BC64</code> DTC table, <code>P0089</code> carries fault-class byte <code>0x10</code>, confirmed non-MIL.</p>
+
+      <p>To check what was actually flashed without prying open the case, I analyzed a matching 2 MiB stock binary offline and dumped the car's 256 KiB calibration over HS-CAN via Ford's official Secondary Bootloader (<code>$35 RequestUpload</code>). Attributing all <strong>8,398 modified bytes</strong> showed an undisclosed remap: <strong>57 fault monitors</strong> disabled ahead of the DTC table, skewed fueling tables under-reporting torque to the gearbox, stripped thermal protections, and a 2.5-bar MAP sensor pinned flat for <strong>82.2%</strong> of full throttle.</p>
+
+      <p>Rebuilding from pure stock tables restored every disabled safety check and brought the car cleanly to 180–183 PS (375–385 Nm) while cutting MAP sensor saturation to 5.0%.</p>
 
       <div class="kpi-strip" role="region" aria-label="Key metrics at a glance">
         <div class="kpi-card">
@@ -123,7 +127,9 @@
           <h2>1. Firmware layout, <code>$27</code> LFSR, and flash readout via Ford's SBL <a class="heading-anchor" href="#re-and-sbl" aria-label="Link to section 1"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>Opening a 15-year-old sealed aluminum ECU for BDM access risks cracking the PCB, so I started offline with a matching <code>2 MiB</code> stock <code>.FLS</code> image (<code>8G91-12K532-AC</code>). Disassembly shows the MCU is a <strong>32-bit big-endian <code>MPC561/MPC562</code> PowerPC</strong> running <code>ERCOSEK V4.1.16 MPC555</code> (not TriCore, which applies to later SID208 units; never flash a donor <code>.EPR</code> EEPROM either, as it holds PATS immobilizer keys, VIN, and injector trims). Static analysis also verified the <code>CRC-32/MPEG-2</code> block checksums bit-for-bit and located a secondary runtime checksum (<code>Cks2</code>, caller <code>0x562E0C</code>) that continuously hashes <code>0x040240–0x040544</code> while driving. Changing bytes in that range faults the ECU even if the header CVN (Calibration Verification Number) matches.</p>
+        <p>Opening a 15-year-old sealed aluminum ECU for BDM access risks cracking the PCB, so I started offline with a matching 2 MiB stock <code>.FLS</code> image (<code>8G91-12K532-AC</code>). Disassembly shows a <strong>32-bit big-endian <code>MPC561/MPC562</code> PowerPC</strong> MCU running <code>ERCOSEK V4.1.16 MPC555</code>, not TriCore as on later SID208 units. (Never flash a donor <code>.EPR</code> EEPROM either; it holds PATS immobilizer keys, VIN, and injector trims.)</p>
+
+        <p>Static analysis verified the <code>CRC-32/MPEG-2</code> block checksums bit-for-bit and located a secondary runtime checksum (<code>Cks2</code>, caller <code>0x562E0C</code>) that continuously hashes <code>0x040240–0x040544</code> while driving. Modifying bytes in that range faults the ECU even when the header CVN (Calibration Verification Number) checks out.</p>
 
         <pre role="region" aria-label="SID206 MPC561 memory map" tabindex="0"><code>Region        File Offset          CPU Virtual Address      Notes
 Bootloader    0x000000..0x03FFFF   0x00000000..0x0003FFFF   1:1 mapped; reset @ 0x000100 -&gt; 0x00009F36
@@ -131,9 +137,15 @@ Calibration   0x040000..0x07FFFF   0x00840000..0x0087FFFF   +0x800000; SDA2 r2 =
 Application   0x080000..0x1CFFFF   0x00480000..0x005CFFFF   +0x400000; ERCOSEK V4.1.16 MPC555 RTOS
 Internal SRAM (runtime only)       0x007F8000..0x007FFFFF   32 KiB; r13 = 0x007FFFF0; $23 exposes 2 sub-windows</code></pre>
 
-        <p>Programming session (<code>10 02</code>) and extended diagnostics (<code>10 03</code> Level <code>0x03</code>) sit behind UDS <code>$27 SecurityAccess</code>. As documented in Van den Herrewegen and Garcia's ESORICS 2018 paper <em>Beneath the Bonnet</em>, Ford uses a 24-bit modified Galois LFSR (<code>init = 0xC541A9</code>, <code>tap = 0x909028</code>) clocked 64 rounds over a 3-byte seed and 5-byte secret. Public Ford keygen scripts fail on SID206 because the handlers (<code>0x02E2C8</code> in Boot, <code>0x19FCA0</code> in App) load the 5-byte secret (<code>0x022231</code> in Boot, <code>0x0A26CE</code> in App) in reverse byte order. Because the shift register is linear over <code>GF(2)</code>, recovering the 40-bit secret from a single observed <code>(seed, key)</code> CAN pair takes milliseconds. Unlocking Level <code>0x03</code> enabled <code>$23 ReadMemoryByAddress</code>, though its bounds table (<code>0x1A565C</code>) rejects every flash address with <code>NRC 0x31</code> and only permits reads inside two internal SRAM windows: <code>0x007F8940..0x007F8ADF</code> and <code>0x007F8B90..0x007FF7FF</code>.</p>
+        <p>Programming session (<code>10 02</code>) and extended diagnostics (<code>10 03</code> Level <code>0x03</code>) sit behind UDS <code>$27 SecurityAccess</code>. As documented in Van den Herrewegen and Garcia's ESORICS 2018 paper <em>Beneath the Bonnet</em>, Ford uses a 24-bit modified Galois LFSR (<code>init = 0xC541A9</code>, <code>tap = 0x909028</code>) clocked 64 rounds over a 3-byte seed and 5-byte secret.</p>
 
-        <p>Rather than uploading custom PowerPC shellcode over RAM on a daily driver, I unpacked Ford's official Secondary Bootloader referenced inside the Boot block (<code>6G91-14C273-DH.vbf</code> at <code>0x004290</code>). Disassembling that <code>32 KiB</code> RAM payload showed that Ford's unmodified SBL implements <strong>UDS <code>$35 RequestUpload</code></strong> (flash read) alongside <strong><code>$34 RequestDownload</code></strong> (flash write). Static call-graph inspection confirmed that <code>flash_erase</code> (<code>0x007FCA84</code>) and <code>flash_write</code> (<code>0x007FC920</code>) are unreachable from the <code>$35</code> dispatch path. A Python script on macOS over a Tactrix OpenPort 2.0 J2534 cable then read the car's live <code>256 KiB</code> calibration block in <strong>~35 seconds</strong> with CRC-16 checks. (Full notes in <a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sid206-firmware-re.md">firmware-re.md</a> and <a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sbl-6g91-14c273-dh-re.md">sbl-re.md</a>.)</p>
+        <p>Public Ford keygen scripts fail on SID206 because the handlers (<code>0x02E2C8</code> in Boot, <code>0x19FCA0</code> in App) load the 5-byte secret (<code>0x022231</code> and <code>0x0A26CE</code>) in reverse byte order. Because the shift register is linear over <code>GF(2)</code>, recovering the 40-bit secret from a single <code>(seed, key)</code> CAN pair takes milliseconds.</p>
+
+        <p>Unlocking Level <code>0x03</code> enabled <code>$23 ReadMemoryByAddress</code>, though its bounds table (<code>0x1A565C</code>) rejects every flash address with <code>NRC 0x31</code>. It only permits reads inside two internal SRAM windows: <code>0x007F8940..0x007F8ADF</code> and <code>0x007F8B90..0x007FF7FF</code>.</p>
+
+        <p>Rather than uploading custom PowerPC shellcode over RAM on a daily driver, I unpacked Ford's official Secondary Bootloader referenced inside Boot (<code>6G91-14C273-DH.vbf</code> at <code>0x004290</code>). Disassembling that 32 KiB RAM payload showed that Ford's unmodified SBL implements <strong>UDS <code>$35 RequestUpload</code></strong> (flash read) alongside <strong><code>$34 RequestDownload</code></strong> (flash write).</p>
+
+        <p>Static call-graph inspection confirmed that <code>flash_erase</code> (<code>0x007FCA84</code>) and <code>flash_write</code> (<code>0x007FC920</code>) are unreachable from the <code>$35</code> dispatch path. A Python script on macOS over a Tactrix OpenPort 2.0 J2534 cable then read the car's live 256 KiB calibration in ~35 seconds with CRC-16 checks. (Full notes in <a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sid206-firmware-re.md">firmware-re.md</a> and <a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sbl-6g91-14c273-dh-re.md">sbl-re.md</a>.)</p>
 
         <details class="tech-note">
           <summary>UDS Boot-to-SBL handoff and 35-second OBD backup/write sequence</summary>
@@ -151,7 +163,7 @@ Internal SRAM (runtime only)       0x007F8000..0x007FFFFF   32 KiB; r13 = 0x007F
           <h2>2. Static diff against stock: attributing 8,398 modified bytes <a class="heading-anchor" href="#audit" aria-label="Link to section 2"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>Diffing the extracted <code>256 KiB</code> calibration against stock confirmed it was not stock aside from DPF/EGR switches. Using <code>4,784</code> disassembled PowerPC cross-references, <code>sid206 audit</code> classified all <strong>8,398 changed bytes</strong> with zero bytes unaccounted for:</p>
+        <p>Diffing the extracted 256 KiB calibration against stock confirmed it was not stock aside from DPF/EGR switches. Using 4,784 disassembled PowerPC cross-references, <code>sid206 audit</code> classified all <strong>8,398 changed bytes</strong> with zero bytes unaccounted for.</p>
 
         <figure class="wide">
           <div class="chart-frame">
@@ -177,7 +189,7 @@ Internal SRAM (runtime only)       0x007F8000..0x007FFFFF   32 KiB; r13 = 0x007F
           </figcaption>
         </figure>
 
-        <p><strong>57 fault monitors disabled in the debounce layer:</strong> Disassembly of fault handler <code>0x50A9AC</code> explains why standard DTC editors missed most of the disabled checks. Before consulting the 279-entry DTC definition table (<code>0x04ABC4–0x04CA48</code>), the handler reads a debounce matrix (<code>0x048E84–0x049086</code>) for step increment <code>r5</code>. When <code>r5 == 0</code>, the branch at <code>0x50AA70</code> / <code>0x50AAEC</code> clears <code>fault_active</code> and returns before the DTC table is reached. Of <code>86</code> disabled monitor descriptors, only <code>29</code> appeared in the DTC table; the remaining <strong>57 appeared 100% stock</strong> in standard DTC diffs, including low rail pressure (<code>P0087</code>, which is why pressure drops only surfaced as non-MIL <code>P0089</code>), all four piezo injectors (<code>P0201–P0204</code>, <code>P1201–P1204</code>, <code>P1551–P1554</code>), accelerator pedals, cooling fan, A/C pressure (caught in a broad <code>P14xx</code> wipe), <code>12</code> ABS/TCM/crash CAN codes, and CPU self-test <code>P0606</code>.</p>
+        <p>Disassembly of fault handler <code>0x50A9AC</code> explains why standard DTC editors missed most of the disabled checks. Before consulting the 279-entry DTC definition table (<code>0x04ABC4–0x04CA48</code>), the handler reads a debounce matrix (<code>0x048E84–0x049086</code>) for step increment <code>r5</code>. When <code>r5 == 0</code>, the branch at <code>0x50AA70</code> / <code>0x50AAEC</code> clears <code>fault_active</code> and returns before the DTC table is ever reached.</p>
 
         <pre role="region" aria-label="Simplified C pseudocode of two-layer fault handler 0x50A9AC" tabindex="0"><code>/* Simplified from MPC561 disassembly @ 0x50A9AC (callers @ 0x0A5774+) */
 uint8_t step = debounce_matrix[id].step;     /* 0x048E84..0x049086 (r5) */
@@ -189,9 +201,16 @@ if (step == 0) {                             /* 0x50AA70 / 0x50AAEC */
 dtc_entry_t *e = &amp;dtc_table[id];             /* 0x04ABC4..0x04CA48 (279 x 28 B) */
 report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
 
-        <p><strong>Skewed Torque-to-IQ maps, flattened limiters, and an untouched smoke table:</strong> Instead of raising torque limiters cleanly, the remap inflated 20 Torque-to-IQ maps (<code>2,827</code> B) by <code>+8–10%</code> above <code>200 Nm</code>. Injecting extra fuel per reported Nm caused the ECU to under-report real torque by ~10% over CAN to the Aisin automatic gearbox and upset warm idle. It also zeroed coolant overheat derate (<code>0x0790E2</code>), flattened thermal and altitude limiters to <code>450 Nm</code>, flattened limp-home to <code>300 Nm</code>, raised intake-temp/baro boost limits to <code>2,670 mbar</code> even at <code>100 °C</code>, altered an <code>NTC</code> temperature lookup from <code>115 °C</code> to <code>205 °C</code>, and left <strong>Smoke Limiter #2 (<code>0x069A62</code>) 100% stock</strong> (<code>54.0 mg</code> at 4,000 RPM) while raising Smoke #1 to <code>64.7 mg</code>.</p>
+        <p>Across the 8,398 modified bytes, the audit uncovered four distinct groups of issues:</p>
 
-        <p>The vehicle arrived with its DPF and EGR physically removed by a previous owner, and this repository intentionally ships no emissions-delete tools or calibration builders. Before tuning for power, I flashed pure stock tables back, kept only the switches matching physical hardware on the car (trivial to revert if refitted), re-enabled all 57 safety monitors, and observed warm idle settle to <code>5.2 RPM</code> std dev. (<a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/tune-audit-case-study.md">Full byte breakdown</a>.)</p>
+        <ul>
+          <li><strong>57 silent debounce-layer kills:</strong> Of 86 disabled monitor descriptors, only 29 appeared in the DTC table. The other 57 looked 100% stock in normal DTC diffs, including low rail pressure (<code>P0087</code>, leaving only non-MIL <code>P0089</code>), all four piezo injectors (<code>P0201–P0204</code>, <code>P1201–P1204</code>, <code>P1551–P1554</code>), pedals, cooling fan, A/C pressure (hit by a broad <code>P14xx</code> wipe), 12 ABS/TCM/crash CAN codes, and CPU self-test <code>P0606</code>.</li>
+          <li><strong>Skewed Torque-to-IQ tables (2,827 B):</strong> Twenty tables converting torque to fuel quantity were inflated +8–10% above 200 Nm instead of raising torque limiters cleanly. That under-reported real torque by ~10% over CAN to the Aisin gearbox and roughened warm idle.</li>
+          <li><strong>Flattened limiters and sensor corruption:</strong> Coolant overheat derate (<code>0x0790E2</code>) was zeroed, thermal and altitude limiters flattened to 450 Nm, limp-home flattened to 300 Nm, boost limits pushed to 2,670 mbar even at 100 °C, and an NTC temperature lookup shifted from 115 °C to 205 °C.</li>
+          <li><strong>Untouched Smoke Limiter #2:</strong> Smoke Limiter #1 was raised to 64.7 mg, while Smoke Limiter #2 (<code>0x069A62</code>) remained 100% stock at 54.0 mg (4,000 RPM).</li>
+        </ul>
+
+        <p>The car arrived with its DPF and EGR physically removed by a previous owner, and this repository intentionally ships no emissions-delete tools or calibration builders. Before tuning for power, I flashed pure stock tables back, kept only the switches matching physical hardware on the car (trivial to revert if refitted), re-enabled all 57 safety monitors, and watched warm idle settle to 5.2 RPM std dev. (<a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/tune-audit-case-study.md">Full byte breakdown</a>.)</p>
       </section>
 
       <section id="road-bugs" class="section-band">
@@ -199,7 +218,9 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           <h2>3. Dynamic analysis over <code>$23</code> SRAM: four issues missed statically <a class="heading-anchor" href="#road-bugs" aria-label="Link to section 3"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>Standard 5–10 Hz OBD PID polling is too coarse to capture brief rail pressure drops, VNT (variable-nozzle turbo) vane oscillation, or torque-converter slip during shifts. Polling the whitelisted <code>$23</code> SRAM windows alongside synchronized <code>TF-80SC</code> gearbox telemetry across eight flash revisions exposed four issues that static disassembly missed.</p>
+        <p>Standard 5–10 Hz OBD PID polling is too coarse to catch brief rail pressure drops, VNT (variable-nozzle turbo) vane oscillation, or torque-converter slip during shifts. Polling the whitelisted <code>$23</code> SRAM windows alongside synchronized <code>TF-80SC</code> gearbox telemetry across eight flash revisions exposed four issues static disassembly missed.</p>
+
+        <h3 id="pump-ceiling">3.1 High-pressure pump flow ceiling (<code>v2</code> vs <code>v2.1</code>) <a class="heading-anchor" href="#pump-ceiling" aria-label="Link to section 3.1"><span aria-hidden="true">#</span></a></h3>
 
         <figure class="wide">
           <div class="chart-frame">
@@ -225,12 +246,16 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           </figcaption>
         </figure>
 
-        <p><strong>1. High-pressure pump flow ceiling (<code>v2</code> vs <code>v2.1</code>):</strong> Demanding <code>75–79 mg/stroke</code> at <code>1,600 bar</code> in an early test build (<code>v2</code>) exceeded what the 300,000 km fuel pump could supply in the midrange. Actual rail pressure dropped more than <code>80 bar</code> below target <code>118</code> times, dipping to <code>-195 bar</code> near <code>2,900 RPM</code>. Reducing peak demand to <code>70.5–72 mg/stroke</code> (<code>v2.1</code>) cut <code>&gt;80 bar</code> drops from <code>118</code> to <code>1</code> (and <code>0</code> over <code>100 bar</code>), lifting measured output at <code>2,875 RPM</code> from <code>103.5</code> to <code>125.6 PS</code>.</p>
+        <p>Demanding 75–79 mg/stroke at 1,600 bar in an early test build (<code>v2</code>) exceeded what the 300,000 km fuel pump could supply in the midrange. Actual rail pressure dropped more than 80 bar below target 118 times, dipping to -195 bar near 2,900 RPM.</p>
+
+        <p>Reducing peak demand to 70.5–72 mg/stroke (<code>v2.1</code>) cut &gt;80 bar drops from 118 to 1 (and 0 over 100 bar), lifting measured output at 2,875 RPM from 103.5 to 125.6 PS.</p>
 
         <div class="callout">
           <p class="callout-title">Finding: requesting less fuel gained +22.1 PS</p>
           <p>When rail pressure collapses, injector duration lengthens past optimal combustion phasing. Trimming peak fuel demand by ~6 mg/stroke held rail pressure on target and added +22.1 PS at 2,875 RPM.</p>
         </div>
+
+        <h3 id="auto-pedal">3.2 Automatic Drive pedal branch (<code>0x07873E</code>) and twin curve (<code>0x0485B4</code>) <a class="heading-anchor" href="#auto-pedal" aria-label="Link to section 3.2"><span aria-hidden="true">#</span></a></h3>
 
         <figure class="wide">
           <div class="chart-frame">
@@ -256,16 +281,26 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           </figcaption>
         </figure>
 
-        <p><strong>2. Automatic Drive pedal branch (<code>0x5CF024 → 0x07873E</code>) and twin curve (<code>0x0485B4</code>):</strong> Editing all six standard Driver's Wish maps (<code>0x051AE0–0x0524E0</code>) had zero effect at half throttle in Drive. Disassembly at <code>0x5CF024</code> explained why: when an automatic transmission is in Drive, control flow bypasses all six maps and indexes a <code>16×16</code> pedal-vs-speed table at <code>0x07873E</code> (which also tapers output <code>25–32%</code> above <code>180 km/h</code>). Cross-referencing <code>0x5CEE88</code> later uncovered a matching 1D curve at <code>0x0485B4</code> used as the denominator for the PCM-to-TCM load ratio above <code>160 km/h</code>. Updating both tables together restored throttle response and high-speed kickdowns.</p>
+        <p>Editing all six standard Driver's Wish maps (<code>0x051AE0–0x0524E0</code>) had zero effect at half throttle in Drive. Disassembly at <code>0x5CF024</code> explained why: when an automatic transmission is in Drive, control flow bypasses all six maps and indexes a 16×16 pedal-vs-speed table at <code>0x07873E</code> (which also tapers output 25–32% above 180 km/h).</p>
 
-        <p><strong>3. Sensor-clamp blind spot in the boost PID loop:</strong> In stock SID206 firmware, the MAP (manifold absolute pressure) ADC linearization table clamps flat at <code>4.751 V = 2,500.0 mbar</code>. On <code>v23.1</code>, targeting <code>2,460 mbar</code> while keeping VNT vanes too closed pushed <code>29.1%</code> of full-throttle samples into that <code>2,500 mbar</code> wall, driving VNT duty down to <code>1.9%</code> and increasing exhaust backpressure. Lowering target boost to <code>2,430–2,440 mbar</code> and pre-opening the high-RPM VNT feedforward floor (<code>-9%</code> to <code>-29%</code>, <code>8%</code> floor) cut sensor-ceiling touches 6× (down to <code>5.0%</code>), reduced boost oscillation, and increased <code>4,000–4,250 RPM</code> median power from <code>157.3</code> to <code>162.4 PS</code>.</p>
+        <p>Cross-referencing <code>0x5CEE88</code> later uncovered a matching 1D curve at <code>0x0485B4</code> used as the denominator for the PCM-to-TCM load ratio above 160 km/h. Updating both tables together restored throttle response and high-speed kickdowns.</p>
+
+        <h3 id="map-clamp">3.3 The 2,500 mbar MAP clamp blind spot <a class="heading-anchor" href="#map-clamp" aria-label="Link to section 3.3"><span aria-hidden="true">#</span></a></h3>
+
+        <p>In stock SID206 firmware, the MAP (manifold absolute pressure) ADC linearization table clamps flat at 4.751 V = 2,500.0 mbar. On <code>v23.1</code>, targeting 2,460 mbar while keeping VNT vanes too closed pushed 29.1% of full-throttle samples into that 2,500 mbar wall, driving VNT duty down to 1.9% and increasing exhaust backpressure.</p>
+
+        <p>Lowering target boost to 2,430–2,440 mbar and pre-opening the high-RPM VNT feedforward floor (-9% to -29%, 8% floor) cut sensor-ceiling touches 6× (down to 5.0%), reduced boost oscillation, and lifted 4,000–4,250 RPM median power from 157.3 to 162.4 PS.</p>
 
         <div class="callout">
           <p class="callout-title">Finding: PID error reads 0 above the 4.751 V MAP clamp</p>
           <p>If target boost is 2,500 mbar and actual pressure spikes to 2,650 mbar, the clamped ADC still reports 2,500 mbar to the PID controller. Error reads 0 mbar, so the ECU does not open the turbo vanes to bleed the transient spike.</p>
         </div>
 
-        <p><strong>4. Additive fueling path (<code>0x5C6CFC</code>):</strong> Early <code>v2.1</code> pulls produced black haze on tip-in, and logs showed injected fuel reaching <code>76.1 mg</code> despite Smoke #1 stopping at <code>71.5 mg</code>. Disassembling the smoke limiter routine (<code>0x5C6CFC</code>) showed two extra terms: an altitude-indexed smoke offset map (<code>0x069C42</code>, adding <code>+0.7–1.3 mg</code> at Ankara's ~850 m elevation) and Pilot A pre-injection summing below <code>3,750 RPM</code>. Reverting <code>1,500–2,000 RPM</code> spool smoke rows to stock eliminated tip-in haze; aligning Smoke #1 and Smoke #2 at a clean <code>16.5–16.9:1</code> air-fuel ratio with warm full-load SOI (start of injection, <code>+1.0°</code> to <code>+2.5°</code>) and warm eco-cruise SOI (<code>+0.4°</code> to <code>+1.5°</code> at <code>1,500–2,500 RPM</code>, coolant <code>&gt;= 77 °C</code>) eliminated visible smoke while holding rail pressure within <code>+0.8 bar</code> of target under Ford's untouched <code>1,650 bar</code> ceiling.</p>
+        <h3 id="additive-smoke">3.4 Additive fueling path in <code>0x5C6CFC</code> <a class="heading-anchor" href="#additive-smoke" aria-label="Link to section 3.4"><span aria-hidden="true">#</span></a></h3>
+
+        <p>Early <code>v2.1</code> pulls produced black haze on tip-in, and logs showed injected fuel reaching 76.1 mg despite Smoke #1 stopping at 71.5 mg. Disassembling <code>0x5C6CFC</code> revealed two extra terms: an altitude-indexed smoke offset map (<code>0x069C42</code>, adding +0.7–1.3 mg at Ankara's ~850 m elevation) and Pilot A pre-injection summing below 3,750 RPM.</p>
+
+        <p>Reverting 1,500–2,000 RPM spool smoke rows to stock eliminated tip-in haze. Aligning Smoke #1 and #2 at a clean 16.5–16.9:1 air-fuel ratio with warm full-load SOI (+1.0° to +2.5°) and warm eco-cruise SOI (+0.4° to +1.5° at 1,500–2,500 RPM, coolant &gt;= 77 °C) removed visible smoke while holding rail within +0.8 bar of target under Ford's untouched 1,650 bar ceiling.</p>
       </section>
 
       <section id="results" class="section-band">
@@ -273,7 +308,7 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           <h2>4. Sea-level log comparison and hardware limits <a class="heading-anchor" href="#results" aria-label="Link to section 4"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>Comparing early October sea-level logs from the inherited remap against Istanbul sea-level logs (<code>1,022–1,023 mbar</code> baro, clean pulls to <code>189 km/h</code>) showed that the old remap delivered <strong>25–35 PS less power</strong> than our final calibration while pushing the turbo well past sensor range.</p>
+        <p>Comparing early October sea-level logs from the inherited remap against Istanbul sea-level logs (1,022–1,023 mbar baro, clean pulls to 189 km/h) showed that the old remap delivered <strong>25–35 PS less power</strong> than our final calibration while pushing the turbo well past sensor range.</p>
 
         <figure class="wide">
           <div class="chart-frame">
@@ -299,7 +334,9 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           </figcaption>
         </figure>
 
-        <p>Because the previous tune raised boost limits to <code>2,670 mbar</code>, left VNT stock, and disabled <code>P003A</code>, <code>P2566</code>, <code>P0048</code>, and <code>P0108</code>, mass airflow climbed to <code>161.1 g/s</code> median (<code>166.2 g/s</code> peak, implying <strong>~2.7–2.8 bar</strong> absolute boost) with the MAP sensor clamped at <code>2,490 mbar</code> for <code>82.2%</code> of WOT and rail spiking to <code>1,728–1,800 bar</code>. Because Smoke Limiter #2 stayed stock at <code>54.0 mg</code>, peak output remained <code>~145–157 PS</code>. Our final Stage 1 (<code>v23.2</code> logged at sea level, refined to <code>v23.3_final</code> with a final midrange torque and VNT trim, <code>0 / 6,819</code> unaccounted bytes) runs <strong>300–400 mbar less real boost</strong> (<code>131.5 g/s</code> MAF) and produces <strong>180–183 PS</strong> (<code>375–385 Nm</code>) flywheel output, cross-checked via Ford's untouched OEM torque-to-IQ curve minus engine friction and locked-gear road-dyno telemetry.</p>
+        <p>Because the previous tune raised boost limits to 2,670 mbar, left VNT stock, and disabled <code>P003A</code>, <code>P2566</code>, <code>P0048</code>, and <code>P0108</code>, mass airflow climbed to 161.1 g/s median (166.2 g/s peak, implying ~2.7–2.8 bar absolute boost). The MAP sensor clamped at 2,490 mbar for 82.2% of WOT and rail spiked to 1,728–1,800 bar, yet because Smoke Limiter #2 stayed stock at 54.0 mg, peak output stalled at ~145–157 PS.</p>
+
+        <p>Our final Stage 1 (<code>v23.2</code> logged at sea level, refined to <code>v23.3_final</code> with a final midrange torque and VNT trim, 0 unaccounted bytes out of 6,819) runs <strong>300–400 mbar less real boost</strong> (131.5 g/s MAF) and produces <strong>180–183 PS</strong> (375–385 Nm) flywheel output, cross-checked via Ford's untouched OEM torque-to-IQ curve minus engine friction and locked-gear road-dyno telemetry.</p>
 
         <div tabindex="0" role="region" aria-labelledby="results-table-caption" class="table-wrapper wide">
           <table>
@@ -390,7 +427,9 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           </figcaption>
         </figure>
 
-        <p><strong>Hardware limits and stopping point:</strong> On stock hardware, <code>~180–183 PS</code> sits at the practical margin. High-RPM VNT duty is down to <code>3.5–6.0%</code>, the OEM MAP sensor saturates at <code>2.5 bar</code>, Ford's rail limiters cap at <code>1,650 bar</code>, and the Aisin <code>TF-80SC</code> gearbox is rated for long-term durability under <code>~400 Nm</code>. An HS-CAN probe of the gearbox controller (<code>0x7E1</code>) confirmed it already runs Ford's latest <code>7G9N-14C337-FK</code> calibration, and since modifying a Renesas SuperH TCM carries high brick cost for minimal gain on a hydraulic torque-converter box, I left it stock. Once the ECU reported accurate torque again, TCM logs showed main line-pressure solenoid current (<code>SLT</code>, where lower current raises pressure) dropping cleanly from <code>469 mA</code> stock to <code>352 mA</code> under full load. In daily driving, shifts are cleaner, warm idle is steady, exhaust smoke is gone, and fuel-gauge estimates track consistently.</p>
+        <p><strong>Hardware limits and stopping point:</strong> On stock hardware, ~180–183 PS sits at the practical margin. High-RPM VNT duty is down to 3.5–6.0%, the OEM MAP sensor saturates at 2.5 bar, Ford's rail limiters cap at 1,650 bar, and the Aisin <code>TF-80SC</code> gearbox is rated for long-term durability under ~400 Nm.</p>
+
+        <p>An HS-CAN probe of the gearbox controller (<code>0x7E1</code>) confirmed it already runs Ford's latest <code>7G9N-14C337-FK</code> calibration, and since modifying a Renesas SuperH TCM carries high brick cost for minimal gain on a hydraulic torque-converter box, I left it stock. Once the ECU reported accurate torque again, TCM logs showed main line-pressure solenoid current (<code>SLT</code>, where lower current raises pressure) dropping from 469 mA stock to 352 mA under full load. In daily driving, shifts are cleaner, warm idle is steady, exhaust smoke is gone, and fuel-gauge estimates track consistently.</p>
       </section>
 
       <section id="ai" class="section-band">
@@ -398,9 +437,9 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           <h2>5. Notes on LLM-assisted disassembly <a class="heading-anchor" href="#ai" aria-label="Link to section 5"><span aria-hidden="true">#</span></a></h2>
         </div>
 
-        <p>An LLM primarily solved the throughput problem: lifting <code>2 MiB</code> of PowerPC disassembly into readable C, classifying <code>8,398</code> modified bytes across <code>4,784</code> references, and tracing call sites like <code>0x5CF024</code>, <code>0x5CEE88</code>, and <code>0x5C6CFC</code>. Doing that manually in a disassembler would have taken weeks.</p>
+        <p>An LLM primarily solved the throughput problem: lifting 2 MiB of PowerPC disassembly into readable C, classifying 8,398 modified bytes across 4,784 references, and tracing call sites like <code>0x5CF024</code>, <code>0x5CEE88</code>, and <code>0x5C6CFC</code>. Doing that manually in a disassembler would have taken weeks.</p>
 
-        <p>Nothing touching flash relied on LLM output directly. Every table address and branch condition was verified against MPC561 assembly, the flasher enforces offline <code>CRC-32/MPEG-2</code>, <code>Cks2</code> invariance, header/tail guards, and hardware-serial confirmation before opening CAN, and live <code>$23</code> SRAM logs across eight revisions exposed physical hardware limits that static disassembly alone cannot show.</p>
+        <p>Nothing touching flash relied on LLM output directly. Every table address and branch condition was verified against MPC561 assembly, the flasher enforces offline <code>CRC-32/MPEG-2</code>, <code>Cks2</code> invariance, header/tail guards, and hardware-serial confirmation before opening CAN, and live <code>$23</code> SRAM logs across eight revisions exposed physical limits static disassembly alone cannot show.</p>
       </section>
 
       <section id="repo" class="section-band">
@@ -414,7 +453,7 @@ report_dtc(e-&gt;pcode, e-&gt;ftb, e-&gt;mil_class);</code></pre>
           <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/README.md">README.md</a> — installation, arming guards, and CLI examples (<code>sid206 obd|re|audit|backup|flash|log-tcm|dyno</code>)</li>
           <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sid206-firmware-re.md">docs/sid206-firmware-re.md</a> — complete <code>MPC561</code> memory map, CVNs, <code>$27/$23/$31</code> tables &amp; DTC layout</li>
           <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/sbl-6g91-14c273-dh-re.md">docs/sbl-6g91-14c273-dh-re.md</a> — <code>6G91-14C273-DH.vbf</code> SBL disassembly, scheduler, dispatch table &amp; call-graph proof</li>
-          <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/tune-audit-case-study.md">docs/tune-audit-case-study.md</a> — full <code>8,398</code>-byte breakdown &amp; TunerPro map offset table</li>
+          <li><a href="https://github.com/barisuraz/sid206-toolkit/blob/main/docs/tune-audit-case-study.md">docs/tune-audit-case-study.md</a> — full 8,398-byte breakdown &amp; TunerPro map offset table</li>
         </ul>
       </section>
     </article>
